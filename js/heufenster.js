@@ -57,11 +57,11 @@ HZ.heu = (() => {
     return r;
   }
 
-  // Fenster: beginnt zur Startstunde, muss `stunden` lang durchgehend trocken sein
+  // Fenster: beginnt zur Startstunde (startStunde < 0: zu jeder Stunde), muss `stunden` lang durchgehend trocken sein
   function sucheFenster(zeiten, trocken, stunden, startStunde) {
     const fenster = [];
     for (let i = 0; i < zeiten.length; i++) {
-      if (teile(zeiten[i]).stunde !== startStunde) continue;
+      if (startStunde >= 0 && teile(zeiten[i]).stunde !== startStunde) continue;
       if (i + stunden > zeiten.length) break;
       let ok = true;
       for (let j = i; j < i + stunden; j++) if (trocken[j] !== true) { ok = false; break; }

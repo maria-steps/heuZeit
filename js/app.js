@@ -114,25 +114,31 @@
     $('#ort-titel').textContent = `${gewaehlt.name}${gewaehlt.zusatz ? ' · ' + gewaehlt.zusatz : ''}`;
 
     const dauerText = stunden % 24 === 0 ? `${stunden / 24} ${stunden === 24 ? 'Tag' : 'Tage'}` : `${stunden} Stunden`;
-    const startText = { 0: 'ab 00:00', 9: 'ab Vormittag (09:00)', 12: 'ab Mittag (12:00)', 18: 'ab Abend (18:00)' }[start];
+    const startText = { '-1': 'mit beliebigem Beginn', 0: 'ab 00:00', 9: 'ab Vormittag (09:00)', 12: 'ab Mittag (12:00)', 18: 'ab Abend (18:00)' }[start];
     const f = $('#fenster');
     f.innerHTML = '';
     const p = document.createElement('p');
     if (fenster.length) {
-      p.innerHTML = `<span class="ampel gruen"></span> <strong>${fenster.length} mögliche${fenster.length === 1 ? 's' : ''} Heuernte-Fenster</strong> mit mindestens ${dauerText} Trockenheit ${startText}:`;
+      // bei "beliebig" überlappende Fenster zu Trockenphasen zusammenfassen
+      const liste = start < 0
+        ? bereiche.map((b) => ({ von: d.zeiten[b.i0], bis: d.zeiten[b.i0] + (b.i1 - b.i0) * STUNDE, i0: b.i0, i1: b.i1 }))
+        : fenster;
+      const wort = start < 0 ? ['Trockenphase', 'Trockenphasen'] : ['mögliches Heuernte-Fenster', 'mögliche Heuernte-Fenster'];
+      p.innerHTML = `<span class="ampel gruen"></span> <strong>${liste.length} ${wort[liste.length === 1 ? 0 : 1]}</strong> mit mindestens ${dauerText} Trockenheit ${startText}:`;
       f.appendChild(p);
       const ul = document.createElement('ul');
       ul.className = 'fensterliste';
-      for (const w of fenster) {
+      for (const w of liste) {
         const li = document.createElement('li');
         const modelle = new Set(r.quelle.slice(w.i0, w.i1));
         li.textContent = `${zeitLabel(w.von)} bis ${zeitLabel(w.bis)}`
+          + (start < 0 ? ` (${w.i1 - w.i0} Stunden)` : '')
           + (modelle.has('arome') && modelle.size === 1 ? '' : ' (teils nur ECMWF, unsicherer)');
         ul.appendChild(li);
       }
       f.appendChild(ul);
     } else {
-      const reicht = d.zeiten.length - d.zeiten.findIndex((t) => teile(t).stunde === start) >= stunden;
+      const reicht = d.zeiten.length - Math.max(0, d.zeiten.findIndex((t) => start < 0 || teile(t).stunde === start)) >= stunden;
       p.innerHTML = `<span class="ampel rot"></span> <strong>Kein passendes Fenster</strong> mit ${dauerText} Trockenheit ${startText} in den nächsten ${HZ.config.prognoseTage} Tagen.`
         + (reicht ? '' : ' Die gewünschte Dauer ist länger als der Prognosezeitraum.');
       f.appendChild(p);
