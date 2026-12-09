@@ -98,3 +98,27 @@ button { font: inherit; cursor: pointer; }
 .testmodus summary { cursor: pointer; color: var(--grau); font-size: .9rem; }
 .testmodus input { margin-top: 4px; }
 .status.test { background: #f3d9fa; }
+
+.tabs { flex-wrap: wrap; }
+.karte { height: 420px; border-radius: 8px; border: 1px solid var(--rand); background: #dfe3e8; }
+.karten-raster { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.karten-raster .card { margin-bottom: 0; }
+@media (max-width: 900px) { .karten-raster { grid-template-columns: 1fr; } }
+.zeitleiste { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.zeitleiste input { flex: 1; }
+.zeitleiste .play { border: 1px solid #ced4da; background: #fff; border-radius: 6px; width: 38px; height: 32px; }
+.zeitlabel { font-size: .9rem; font-variant-numeric: tabular-nums; min-width: 12em; }
+.farblegende { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 8px; font-size: .8rem; align-items: center; }
+.farblegende i { display: inline-block; width: 16px; height: 10px; margin-right: 3px; border-radius: 2px; }
+.doppelregler { position: relative; height: 28px; margin-top: 10px; }
+.doppelregler .spur { position: absolute; left: 0; right: 0; top: 11px; height: 6px; background: #e9ecef; border-radius: 3px; }
+.doppelregler .band { position: absolute; top: 0; height: 6px; background: #1c7ed6; border-radius: 3px; }
+.doppelregler input { position: absolute; left: 0; width: 100%; top: 4px; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
+.doppelregler input::-webkit-slider-thumb { pointer-events: auto; -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2px solid #1c7ed6; cursor: pointer; }
+.doppelregler input::-moz-range-thumb { pointer-events: auto; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid #1c7ed6; cursor: pointer; }
+.marken { position: relative; height: 16px; font-size: .72rem; color: var(--grau); }
+.marken span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+
+/* Grenzlinien über dem Satellitenbild gelb einfärben, damit sie auf Wolken sichtbar sind */
+.grenzen { filter: brightness(0) invert(85%) sepia(80%) saturate(900%) hue-rotate(5deg); opacity: 0.9; }
+.blitzkarte iframe { width: 100%; height: 100%; border: 0; display: block; }

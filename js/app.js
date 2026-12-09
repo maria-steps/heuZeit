@@ -3,6 +3,7 @@
   const $ = (s) => document.querySelector(s);
   const { STUNDE, zeitLabel, teile } = HZ.zeit;
   let gewaehlt = null; // { name, zusatz, lat, lon }
+  HZ.app = { ort: () => gewaehlt };
 
   // ---------- Tabs ----------
   document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => {
@@ -11,6 +12,7 @@
       x.setAttribute('aria-selected', x === b);
     });
     document.querySelectorAll('.tabpanel').forEach((p) => { p.hidden = p.id !== `tab-${b.dataset.tab}`; });
+    HZ.karten.zeige(b.dataset.tab);
   }));
 
   // ---------- Status ----------
