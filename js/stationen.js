@@ -19,8 +19,17 @@ HZ.stationen = (() => {
 
   const km = (s, ort) => Math.hypot((s.lat - ort.lat) * 111.2, (s.lon - ort.lon) * 111.2 * Math.cos(ort.lat * Math.PI / 180));
 
-  const naechste = (stationen, ort) => stationen.filter((s) => s.is_active)
-    .map((s) => ({ ...s, km: km(s, ort) })).sort((a, b) => a.km - b.km).slice(0, 5);
+  function naechste(stationen, ort) {
+    const aktiv = stationen.filter((s) => s.is_active)
+      .map((s) => ({ ...s, km: km(s, ort) })).sort((a, b) => a.km - b.km);
+    const wahl = aktiv.slice(0, 5);
+    // mindestens eine offizielle Station: sonst die nächste offizielle statt der fünften aufnehmen
+    if (!wahl.some(offiziell)) {
+      const off = aktiv.find(offiziell);
+      if (off) wahl[4] = off;
+    }
+    return wahl;
+  }
 
   // GeoSphere-Stationen des TAWES-Messnetzes haben 5-stellige Nummern; 8989xxx sind Zusatzstationen
   // (z. B. Stadtmessnetze, Test- und Sonderstandorte), nicht Teil des offiziellen Messnetzes.
@@ -50,8 +59,11 @@ HZ.stationen = (() => {
       const wahl = naechste(m.stations, ort);
       auswahl.innerHTML = wahl.map((s, i) => `<option value="${i}">${name(s)} (${s.altitude} m, ${s.km.toFixed(1).replace('.', ',')} km) · ${offiziell(s) ? 'offizielle Station' : 'Zusatzstation'}</option>`).join('');
       auswahl.hidden = false;
+      // vorausgewählt: die nächste offizielle Station
+      const start = Math.max(0, wahl.findIndex(offiziell));
+      auswahl.value = String(start);
       auswahl.onchange = () => lade(wahl[+auswahl.value]).catch(fehler);
-      await lade(wahl[0]);
+      await lade(wahl[start]);
     } catch (e) {
       fuerOrt = null;
       fehler(e);
