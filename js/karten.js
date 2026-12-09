@@ -78,7 +78,11 @@ HZ.karten = (() => {
     };
     const bilder = zeiten.map((t) => { const u = url(t); const img = new Image(); img.src = u.src; return u; });
     const overlay = L.imageOverlay(bilder[bilder.length - 1].src, bounds).addTo(k);
+    // eigene Ebene über dem Satellitenbild (Overlay-Pane liegt sonst über den Kacheln)
+    k.createPane('grenzen').style.zIndex = 450;
+    k.getPane('grenzen').style.pointerEvents = 'none';
     L.tileLayer.wms(wms, {
+      pane: 'grenzen',
       layers: 'osmgray:ne_10m_admin_0_boundary_lines_land,osmgray:ne_10m_admin_1_states_provinces_lines',
       format: 'image/png', transparent: true, className: 'grenzen', attribution: 'Satellit: © EUMETSAT (MTG FCI)',
     }).addTo(k);
