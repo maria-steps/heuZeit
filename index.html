@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>heuZeit</title>
+  <meta name="description" content="heuZeit – Wetterprognose für die Heuernte in Österreich">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1 class="brand">heu<span>Zeit</span></h1>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" role="tab" aria-selected="true" data-tab="prognose">Prognose</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="info">Info</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="tab-prognose" class="tabpanel" role="tabpanel">
+      <form id="form" class="card form" autocomplete="off">
+        <div class="field">
+          <label for="ort">Ort oder Postleitzahl</label>
+          <div class="row">
+            <input id="ort" name="ort" type="text" placeholder="z. B. Gleisdorf oder 8200" required>
+            <button type="button" id="btn-gps" class="secondary" title="Meinen Standort verwenden">📍</button>
+          </div>
+          <ul id="ort-treffer" class="treffer" hidden></ul>
+        </div>
+
+        <div class="field">
+          <label for="dauer">Wie lange muss es für deine Heuernte mindestens trocken sein?</label>
+          <div class="row">
+            <input id="dauer" name="dauer" type="number" min="1" max="96" value="2" required>
+            <select id="einheit" name="einheit">
+              <option value="tage" selected>Tage</option>
+              <option value="stunden">Stunden</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="label">Trocken ab</span>
+          <div class="chips" role="radiogroup">
+            <label><input type="radio" name="start" value="0"> 00:00</label>
+            <label><input type="radio" name="start" value="9" checked> Vormittag (09:00)</label>
+            <label><input type="radio" name="start" value="12"> Mittag (12:00)</label>
+            <label><input type="radio" name="start" value="18"> Abend (18:00)</label>
+          </div>
+        </div>
+
+        <button type="submit" class="primary">Prognose anzeigen</button>
+      </form>
+
+      <div id="status" class="status" hidden></div>
+
+      <div id="ergebnis" hidden>
+        <div class="card">
+          <h2 id="ort-titel"></h2>
+          <div id="fenster"></div>
+        </div>
+        <div class="card">
+          <h3>Meteogramm</h3>
+          <div class="chart-scroll"><div id="meteogramm"></div></div>
+          <div id="tooltip" class="tooltip" hidden></div>
+          <ul class="legende">
+            <li><i class="lg lg-arome"></i>Temperatur AROME (Hauptmodell)</li>
+            <li><i class="lg lg-fallback"></i>Temperatur ECMWF (nach Ende von AROME)</li>
+            <li><i class="lg lg-tband"></i>Spannbreite übrige Modelle</li>
+            <li><i class="lg lg-rain"></i>Niederschlag Hauptmodell</li>
+            <li><i class="lg lg-rband"></i>Niederschlag Spannbreite aller Modelle</li>
+            <li><i class="lg lg-wolke"></i>Wolken (hoch / mittel / tief)</li>
+            <li><i class="lg lg-sonne"></i>Sonnenschein</li>
+            <li><i class="lg lg-fenster"></i>mögliches Heuernte-Fenster</li>
+          </ul>
+          <p id="modellstand" class="klein"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-info" class="tabpanel" role="tabpanel" hidden>
+      <div class="card prose">
+        <h2>Was zeigt heuZeit?</h2>
+        <p>heuZeit sucht in der Wettervorhersage für deinen Standort nach Zeiträumen, die lang genug trocken sind, um Heu zu machen. Du gibst an, wie lange es mindestens trocken bleiben muss und ab welcher Tageszeit. Passende Zeiträume werden im Meteogramm <strong>grün schraffiert</strong> markiert und darüber aufgelistet.</p>
+
+        <h2>Verwendete Wettermodelle</h2>
+        <table>
+          <thead><tr><th>Modell</th><th>Betreiber</th><th>Auflösung</th><th>Reichweite</th><th>Rolle</th></tr></thead>
+          <tbody>
+            <tr><td>AROME Österreich</td><td>GeoSphere Austria</td><td>1 km</td><td>ca. 2,5 Tage</td><td>Hauptmodell</td></tr>
+            <tr><td>C-LAEF (Ensemble)</td><td>GeoSphere Austria</td><td>1 km</td><td>ca. 2,5 Tage</td><td>Spannbreite (10 %- bis 90 %-Wert)</td></tr>
+            <tr><td>ICON-D2</td><td>Deutscher Wetterdienst</td><td>2 km</td><td>2 Tage</td><td>Spannbreite, Wolkenschichten</td></tr>
+            <tr><td>ECMWF IFS HRES</td><td>Europäisches Zentrum (EZMW)</td><td>9 km</td><td>bis 10 Tage</td><td>Spannbreite, Hauptmodell nach Ende von AROME, Wolkenschichten</td></tr>
+          </tbody>
+        </table>
+        <p>Die Modelle werden mehrmals täglich neu gerechnet. heuZeit holt bei jeder Abfrage den jeweils neuesten Lauf.</p>
+
+        <h2>So liest du das Meteogramm</h2>
+        <ul>
+          <li><strong>Zeitachse:</strong> von jetzt bis 5 Tage voraus, in österreichischer Zeit. Senkrechte Linien trennen die Tage.</li>
+          <li><strong>Wolken (oberer Streifen):</strong> drei Zeilen für hohe, mittlere und tiefe Wolken. Je dunkler das Grau, desto stärker ist der Himmel in dieser Höhe bedeckt. Tiefe Wolken: bis ca. 2 km, mittlere: ca. 2–6 km, hohe: darüber.</li>
+          <li><strong>Sonnenschein (gelber Hintergrund):</strong> je kräftiger das Gelb, desto mehr Sonne kommt in dieser Stunde durch. Blasses Gelb heißt: Tag, aber kaum Sonne wegen Wolken. Grau-blau ist Nacht.</li>
+          <li><strong>Temperatur (rote Linie):</strong> Temperatur in 2 m Höhe laut AROME. Nach dem Ende von AROME wird die Linie gestrichelt mit ECMWF weitergeführt. Der hellrote Bereich zeigt, wie weit die anderen Modelle auseinanderliegen. Ein breites Band heißt: die Prognose ist unsicher.</li>
+          <li><strong>Niederschlag (Balken unten):</strong> dunkelblau ist der Niederschlag pro Stunde laut Hauptmodell, hellblau zeigt die Spannbreite aller Modelle (vom kleinsten bis zum größten Wert). Hellblau ohne dunkelblau heißt: das Hauptmodell rechnet trocken, aber mindestens ein anderes Modell zeigt Regen.</li>
+          <li><strong>Grün schraffiert:</strong> mögliches Heuernte-Fenster.</li>
+        </ul>
+
+        <h2>Wann gilt eine Stunde als trocken?</h2>
+        <p>Eine Stunde zählt als trocken, wenn das Hauptmodell weniger als <strong>0,1 mm</strong> Niederschlag rechnet <em>und</em> kein anderes Modell (ICON-D2, ECMWF, C-LAEF-Median) mehr als <strong>0,5 mm</strong> zeigt. Ein Heuernte-Fenster beginnt zur gewählten Uhrzeit und muss über die ganze gewählte Dauer durchgehend trocken sein.</p>
+        <p>Die Bewertung ist ein Hilfsmittel und ersetzt nicht den eigenen Blick auf Himmel, Wiese und Wetterbericht. Luftfeuchte, Tau, Wind, Gewitterrisiko und Regen windaufwärts werden in einer späteren Version berücksichtigt.</p>
+
+        <h2>Datenquellen</h2>
+        <ul>
+          <li>AROME und C-LAEF: <a href="https://data.hub.geosphere.at" target="_blank" rel="noopener">GeoSphere Austria Data Hub</a>, Lizenz CC BY 4.0.</li>
+          <li>ICON-D2 und ECMWF IFS: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo.com</a>, Lizenz CC BY 4.0, frei für nicht-kommerzielle Nutzung.</li>
+          <li>Ortssuche: <a href="https://open-meteo.com/en/docs/geocoding-api" target="_blank" rel="noopener">Open-Meteo Geocoding</a> und für Postleitzahlen <a href="https://nominatim.openstreetmap.org" target="_blank" rel="noopener">Nominatim</a>, Daten © OpenStreetMap-Mitwirkende.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="fuss">heuZeit · Daten: GeoSphere Austria, Open-Meteo.com, © OpenStreetMap-Mitwirkende</footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/zeit.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/heufenster.js"></script>
+  <script src="js/meteogramm.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

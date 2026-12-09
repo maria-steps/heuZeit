@@ -1,0 +1,85 @@
+// Abgeleitete Reihen (Hauptmodell, Spannbreiten) und Suche nach Heuernte-Fenstern
+HZ.heu = (() => {
+  const C = HZ.config;
+  const { STUNDE, teile } = HZ.zeit;
+
+  const min = (a) => (a.length ? Math.min(...a) : null);
+  const max = (a) => (a.length ? Math.max(...a) : null);
+  const da = (...v) => v.filter((x) => x != null && !Number.isNaN(x));
+
+  // Hauptmodell je Stunde: AROME, danach ICON-D2 oder ECMWF als Ersatz
+  function aufbereiten(d) {
+    const n = d.zeiten.length;
+    const A = d.arome, I = d.icon, E = d.ecmwf, L = d.claef;
+    const g = (m, k, i) => (m && m[k] ? m[k][i] : null);
+    const r = {
+      quelle: [], t: [], rr: [], tMin: [], tMax: [], rrMin: [], rrMax: [],
+      sonne: [], hoch: [], mittel: [], tief: [], trocken: [],
+    };
+    for (let i = 0; i < n; i++) {
+      const quelle = g(A, 't', i) != null ? 'arome' : g(I, 't', i) != null ? 'icon' : 'ecmwf';
+      const H = { arome: A, icon: I, ecmwf: E }[quelle];
+      r.quelle.push(quelle);
+      r.t.push(g(H, 't', i));
+      r.rr.push(g(H, 'rr', i));
+
+      // Temperatur-Spannbreite aus den übrigen Modellen
+      const tAndere = da(
+        quelle !== 'arome' ? g(A, 't', i) : null,
+        quelle !== 'icon' ? g(I, 't', i) : null,
+        quelle !== 'ecmwf' ? g(E, 't', i) : null,
+        g(L, '2t_p10', i), g(L, '2t_p90', i),
+      );
+      r.tMin.push(min(tAndere)); r.tMax.push(max(tAndere));
+
+      // Niederschlags-Spannbreite aus allen Modellen
+      const rrAlle = da(g(A, 'rr', i), g(I, 'rr', i), g(E, 'rr', i), g(L, 'tp_p10', i), g(L, 'tp_p90', i));
+      r.rrMin.push(min(rrAlle)); r.rrMax.push(max(rrAlle));
+
+      // Sonnenschein: Anteil der Stunde (0..1)
+      const s = g(H, 'sonne', i) ?? g(L, 'sund_p50', i) ?? g(I, 'sonne', i) ?? g(E, 'sonne', i);
+      r.sonne.push(s == null ? null : Math.min(1, s / 3600));
+
+      // Wolkenschichten: ICON-D2, sonst ECMWF
+      for (const k of ['hoch', 'mittel', 'tief']) r[k].push(g(I, k, i) ?? g(E, k, i));
+
+      // trocken?
+      const haupt = r.rr[i];
+      const andere = da(
+        quelle !== 'arome' ? g(A, 'rr', i) : null,
+        quelle !== 'icon' ? g(I, 'rr', i) : null,
+        quelle !== 'ecmwf' ? g(E, 'rr', i) : null,
+        g(L, 'tp_p50', i),
+      );
+      r.trocken.push(haupt == null ? null
+        : haupt < C.trockenHauptmodell && andere.every((x) => x <= C.trockenAndere));
+    }
+    return r;
+  }
+
+  // Fenster: beginnt zur Startstunde, muss `stunden` lang durchgehend trocken sein
+  function sucheFenster(zeiten, trocken, stunden, startStunde) {
+    const fenster = [];
+    for (let i = 0; i < zeiten.length; i++) {
+      if (teile(zeiten[i]).stunde !== startStunde) continue;
+      if (i + stunden > zeiten.length) break;
+      let ok = true;
+      for (let j = i; j < i + stunden; j++) if (trocken[j] !== true) { ok = false; break; }
+      if (ok) fenster.push({ von: zeiten[i], bis: zeiten[i] + stunden * STUNDE, i0: i, i1: i + stunden });
+    }
+    return fenster;
+  }
+
+  // überlappende Fenster zu Bereichen zusammenfassen (für die Schraffur)
+  function vereinige(fenster) {
+    const out = [];
+    for (const f of fenster) {
+      const l = out[out.length - 1];
+      if (l && f.i0 <= l.i1) l.i1 = Math.max(l.i1, f.i1);
+      else out.push({ i0: f.i0, i1: f.i1 });
+    }
+    return out;
+  }
+
+  return { aufbereiten, sucheFenster, vereinige };
+})();

@@ -1,0 +1,153 @@
+// heuZeit – Bedienung
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const { STUNDE, zeitLabel, teile } = HZ.zeit;
+  let gewaehlt = null; // { name, zusatz, lat, lon }
+
+  // ---------- Tabs ----------
+  document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach((x) => {
+      x.classList.toggle('active', x === b);
+      x.setAttribute('aria-selected', x === b);
+    });
+    document.querySelectorAll('.tabpanel').forEach((p) => { p.hidden = p.id !== `tab-${b.dataset.tab}`; });
+  }));
+
+  // ---------- Status ----------
+  function status(text, art = 'info') {
+    const s = $('#status');
+    s.hidden = !text;
+    s.className = `status ${art}`;
+    s.textContent = text || '';
+  }
+
+  // ---------- Ortssuche ----------
+  const liste = $('#ort-treffer');
+  function zeigeTreffer(treffer) {
+    liste.innerHTML = '';
+    for (const t of treffer) {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.innerHTML = `<strong></strong> <span class="klein"></span>`;
+      b.querySelector('strong').textContent = t.name;
+      b.querySelector('span').textContent = t.zusatz;
+      b.addEventListener('click', () => { waehle(t); liste.hidden = true; los(); });
+      li.appendChild(b);
+      liste.appendChild(li);
+    }
+    liste.hidden = treffer.length === 0;
+  }
+  function waehle(t) {
+    gewaehlt = t;
+    $('#ort').value = t.name;
+    try { localStorage.setItem('hz:ort', JSON.stringify(t)); } catch (e) { /* egal */ }
+  }
+  $('#ort').addEventListener('input', () => { gewaehlt = null; liste.hidden = true; });
+
+  $('#btn-gps').addEventListener('click', () => {
+    if (!navigator.geolocation) return status('Dein Browser kann den Standort nicht bestimmen.', 'fehler');
+    status('Standort wird bestimmt …');
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        waehle({ name: 'Mein Standort', zusatz: `${p.coords.latitude.toFixed(3)}, ${p.coords.longitude.toFixed(3)}`, lat: p.coords.latitude, lon: p.coords.longitude });
+        los();
+      },
+      () => status('Standort konnte nicht bestimmt werden. Bitte Ort oder PLZ eingeben.', 'fehler'),
+      { timeout: 10000 },
+    );
+  });
+
+  // ---------- Eingaben ----------
+  function stundenGewuenscht() {
+    const n = Math.max(1, parseInt($('#dauer').value, 10) || 1);
+    return $('#einheit').value === 'tage' ? n * 24 : n;
+  }
+  $('#einheit').addEventListener('change', () => {
+    $('#dauer').max = $('#einheit').value === 'tage' ? 4 : 96;
+    if (+$('#dauer').value > +$('#dauer').max) $('#dauer').value = $('#dauer').max;
+  });
+  const startStunde = () => parseInt(document.querySelector('input[name=start]:checked').value, 10);
+
+  // ---------- Ablauf ----------
+  $('#form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    if (gewaehlt) return los();
+    status('Ort wird gesucht …');
+    try {
+      const treffer = await HZ.api.sucheOrt($('#ort').value);
+      if (treffer.length === 0) return status('Kein Ort gefunden. Versuche es mit einem anderen Namen oder einer PLZ.', 'fehler');
+      if (treffer.length === 1) { waehle(treffer[0]); return los(); }
+      status('Bitte wähle den passenden Ort:');
+      zeigeTreffer(treffer);
+    } catch (e) {
+      status(`Ortssuche fehlgeschlagen: ${e.message}`, 'fehler');
+    }
+  });
+
+  // bei geänderten Optionen neu auswerten
+  let letzteDaten = null;
+  ['#dauer', '#einheit'].forEach((s) => $(s).addEventListener('change', () => letzteDaten && auswerten()));
+  document.querySelectorAll('input[name=start]').forEach((x) => x.addEventListener('change', () => letzteDaten && auswerten()));
+
+  async function los() {
+    if (!gewaehlt) return;
+    status('Wetterdaten werden geladen …');
+    try {
+      letzteDaten = await HZ.api.holePrognose(gewaehlt.lat, gewaehlt.lon);
+      status(letzteDaten.fehler.length ? letzteDaten.fehler.join(' · ') : '', letzteDaten.fehler.length ? 'warnung' : 'info');
+      auswerten();
+    } catch (e) {
+      status(`Wetterdaten konnten nicht geladen werden: ${e.message}`, 'fehler');
+    }
+  }
+
+  function auswerten() {
+    const d = letzteDaten;
+    const r = HZ.heu.aufbereiten(d);
+    const stunden = stundenGewuenscht();
+    const start = startStunde();
+    const fenster = HZ.heu.sucheFenster(d.zeiten, r.trocken, stunden, start);
+    const bereiche = HZ.heu.vereinige(fenster);
+
+    $('#ergebnis').hidden = false;
+    $('#ort-titel').textContent = `${gewaehlt.name}${gewaehlt.zusatz ? ' · ' + gewaehlt.zusatz : ''}`;
+
+    const dauerText = stunden % 24 === 0 ? `${stunden / 24} ${stunden === 24 ? 'Tag' : 'Tage'}` : `${stunden} Stunden`;
+    const startText = { 0: 'ab 00:00', 9: 'ab Vormittag (09:00)', 12: 'ab Mittag (12:00)', 18: 'ab Abend (18:00)' }[start];
+    const f = $('#fenster');
+    f.innerHTML = '';
+    const p = document.createElement('p');
+    if (fenster.length) {
+      p.innerHTML = `<span class="ampel gruen"></span> <strong>${fenster.length} mögliche${fenster.length === 1 ? 's' : ''} Heuernte-Fenster</strong> mit mindestens ${dauerText} Trockenheit ${startText}:`;
+      f.appendChild(p);
+      const ul = document.createElement('ul');
+      ul.className = 'fensterliste';
+      for (const w of fenster) {
+        const li = document.createElement('li');
+        const modelle = new Set(r.quelle.slice(w.i0, w.i1));
+        li.textContent = `${zeitLabel(w.von)} bis ${zeitLabel(w.bis)}`
+          + (modelle.has('arome') && modelle.size === 1 ? '' : ' (teils nur ECMWF, unsicherer)');
+        ul.appendChild(li);
+      }
+      f.appendChild(ul);
+    } else {
+      const reicht = d.zeiten.length - d.zeiten.findIndex((t) => teile(t).stunde === start) >= stunden;
+      p.innerHTML = `<span class="ampel rot"></span> <strong>Kein passendes Fenster</strong> mit ${dauerText} Trockenheit ${startText} in den nächsten ${HZ.config.prognoseTage} Tagen.`
+        + (reicht ? '' : ' Die gewünschte Dauer ist länger als der Prognosezeitraum.');
+      f.appendChild(p);
+    }
+
+    HZ.meteogramm.zeichne($('#meteogramm'), d, r, bereiche, $('#tooltip'));
+
+    const ref = (s) => (s ? zeitLabel(Date.parse(s)) : '–');
+    $('#modellstand').textContent = `Modelllauf AROME: ${ref(d.arome && d.arome.referenz)} · C-LAEF: ${ref(d.claef && d.claef.referenz)} · `
+      + `abgerufen ${new Date(d.geholt).toLocaleString('de-AT', { timeZone: HZ.config.zeitzone, dateStyle: 'short', timeStyle: 'short' })}`;
+  }
+
+  // ---------- letzter Ort ----------
+  try {
+    const t = JSON.parse(localStorage.getItem('hz:ort') || 'null');
+    if (t) { waehle(t); los(); }
+  } catch (e) { /* egal */ }
+})();

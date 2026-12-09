@@ -1,0 +1,209 @@
+// Meteogramm als SVG: Wolken, Sonne, Temperatur, Niederschlag, Heuernte-Fenster
+HZ.meteogramm = (() => {
+  const { teile, tagLabel, zeitLabel } = HZ.zeit;
+  const NS = 'http://www.w3.org/2000/svg';
+  const PX = 8; // Pixel pro Stunde
+  const L = 44, R = 14;
+  const Y = {
+    tage: 0, tageH: 24,
+    wolken: 28, wolkenH: 60,
+    temp: 96, tempH: 170,
+    rr: 282, rrH: 100,
+    achse: 386, gesamt: 404,
+  };
+  const FARBE = {
+    nacht: '#e8ecf3', tag: '#fff9db', sonne: '#ffd43b',
+    wolke: '#5f6670', temp: '#d6336c', tBand: '#f6c4d4',
+    rr: '#1c7ed6', rrBand: '#a5d8ff', fenster: '#2f9e44', gitter: '#dee2e6', text: '#495057',
+  };
+
+  function el(name, attrs = {}, eltern) {
+    const e = document.createElementNS(NS, name);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    if (eltern) eltern.appendChild(e);
+    return e;
+  }
+  function text(eltern, x, y, s, attrs = {}) {
+    const t = el('text', { x, y, 'font-size': 11, fill: FARBE.text, ...attrs }, eltern);
+    t.textContent = s;
+    return t;
+  }
+
+  // Linie mit Lücken bei fehlenden Werten; `nur` filtert Punkte
+  function linienPfad(werte, x, y, nur = () => true) {
+    let d = '', offen = false;
+    werte.forEach((v, i) => {
+      if (v == null || !nur(i)) { offen = false; return; }
+      d += `${offen ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`;
+      offen = true;
+    });
+    return d;
+  }
+  // Band zwischen unten/oben, in zusammenhängenden Abschnitten
+  function bandPfad(unten, oben, x, y) {
+    let d = '', seg = [];
+    const schliessen = () => {
+      if (seg.length > 1) {
+        d += 'M' + seg.map((i) => `${x(i).toFixed(1)},${y(oben[i]).toFixed(1)}`).join('L');
+        d += 'L' + seg.slice().reverse().map((i) => `${x(i).toFixed(1)},${y(unten[i]).toFixed(1)}`).join('L') + 'Z';
+      }
+      seg = [];
+    };
+    unten.forEach((u, i) => (u != null && oben[i] != null ? seg.push(i) : schliessen()));
+    schliessen();
+    return d;
+  }
+
+  function zeichne(container, daten, r, bereiche, tooltipEl) {
+    const n = daten.zeiten.length;
+    const B = L + n * PX + R;
+    const x = (i) => L + (i + 0.5) * PX;
+    const spalte = (i) => L + i * PX;
+
+    container.innerHTML = '';
+    const svg = el('svg', { viewBox: `0 0 ${B} ${Y.gesamt}`, width: B, height: Y.gesamt, class: 'meteogramm' }, container);
+
+    // Muster für die Schraffur
+    const defs = el('defs', {}, svg);
+    const pat = el('pattern', { id: 'schraffur', width: 8, height: 8, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
+    el('rect', { width: 8, height: 8, fill: FARBE.fenster, 'fill-opacity': 0.08 }, pat);
+    el('line', { x1: 0, y1: 0, x2: 0, y2: 8, stroke: FARBE.fenster, 'stroke-width': 3, 'stroke-opacity': 0.4 }, pat);
+
+    // --- Hintergrund: Nacht / Tag / Sonne (hinter Wolken und Temperatur)
+    const hg = el('g', {}, svg);
+    for (let i = 0; i < n; i++) {
+      const tag = daten.istTag[i] === 1;
+      const s = r.sonne[i] || 0;
+      const attrs = { x: spalte(i), width: PX + 0.3 };
+      for (const [y0, h] of [[Y.wolken, Y.wolkenH], [Y.temp, Y.tempH]]) {
+        el('rect', { ...attrs, y: y0, height: h, fill: tag ? FARBE.tag : FARBE.nacht }, hg);
+        if (tag && s > 0.02) el('rect', { ...attrs, y: y0, height: h, fill: FARBE.sonne, 'fill-opacity': (0.15 + 0.75 * s).toFixed(2) }, hg);
+      }
+      el('rect', { ...attrs, y: Y.rr, height: Y.rrH, fill: '#fff' }, hg);
+    }
+
+    // --- Wolken in drei Höhen
+    const wg = el('g', {}, svg);
+    const zeileH = Y.wolkenH / 3;
+    ['hoch', 'mittel', 'tief'].forEach((k, z) => {
+      for (let i = 0; i < n; i++) {
+        const v = r[k][i];
+        if (v == null || v < 5) continue;
+        el('rect', {
+          x: spalte(i), y: Y.wolken + z * zeileH + 1, width: PX + 0.3, height: zeileH - 2,
+          fill: FARBE.wolke, 'fill-opacity': (0.1 + 0.8 * v / 100).toFixed(2),
+        }, wg);
+      }
+      text(svg, L - 4, Y.wolken + z * zeileH + zeileH / 2 + 4, k, { 'text-anchor': 'end', 'font-size': 9 });
+    });
+
+    // --- Tagestrenner und Beschriftung
+    const tagStarts = [];
+    for (let i = 0; i < n; i++) if (teile(daten.zeiten[i]).stunde === 0) tagStarts.push(i);
+    for (const i of tagStarts) {
+      el('line', { x1: spalte(i), x2: spalte(i), y1: Y.tage, y2: Y.achse, stroke: '#868e96', 'stroke-width': 1 }, svg);
+    }
+    const grenzen = [0, ...tagStarts.filter((i) => i > 0), n];
+    for (let k = 0; k < grenzen.length - 1; k++) {
+      const a = grenzen[k], b = grenzen[k + 1];
+      if ((b - a) * PX < 50) continue;
+      text(svg, (spalte(a) + spalte(b)) / 2, Y.tage + 16, tagLabel(daten.zeiten[a]), { 'text-anchor': 'middle', 'font-weight': 600, 'font-size': 12 });
+    }
+    for (let i = 0; i < n; i++) {
+      const h = teile(daten.zeiten[i]).stunde;
+      if (h % 6 === 0 && h !== 0) {
+        el('line', { x1: spalte(i), x2: spalte(i), y1: Y.wolken, y2: Y.rr + Y.rrH, stroke: FARBE.gitter, 'stroke-dasharray': '2,3' }, svg);
+        text(svg, spalte(i), Y.achse + 12, String(h).padStart(2, '0'), { 'text-anchor': 'middle', 'font-size': 9 });
+      }
+    }
+
+    // --- Temperatur
+    const tWerte = [...r.t, ...r.tMin, ...r.tMax].filter((v) => v != null);
+    let tLo = Math.floor(Math.min(...tWerte) - 1), tHi = Math.ceil(Math.max(...tWerte) + 1);
+    if (tHi - tLo < 8) { const m = (tHi + tLo) / 2; tLo = Math.floor(m - 4); tHi = Math.ceil(m + 4); }
+    const yT = (v) => Y.temp + Y.tempH - ((v - tLo) / (tHi - tLo)) * Y.tempH;
+    const schritt = tHi - tLo > 24 ? 5 : tHi - tLo > 12 ? 4 : 2;
+    for (let v = Math.ceil(tLo / schritt) * schritt; v <= tHi; v += schritt) {
+      el('line', { x1: L, x2: B - R, y1: yT(v), y2: yT(v), stroke: v === 0 ? '#74c0fc' : FARBE.gitter, 'stroke-width': v === 0 ? 1.2 : 0.7 }, svg);
+      text(svg, L - 4, yT(v) + 4, `${v}°`, { 'text-anchor': 'end' });
+    }
+    el('path', { d: bandPfad(r.tMin, r.tMax, x, yT), fill: FARBE.tBand, 'fill-opacity': 0.75 }, svg);
+
+    // --- Niederschlag
+    const rrMaxWert = Math.max(2, ...r.rrMax.filter((v) => v != null), ...r.rr.filter((v) => v != null));
+    const rrHi = Math.ceil(rrMaxWert);
+    const yR = (v) => Y.rr + Y.rrH - (Math.min(v, rrHi) / rrHi) * Y.rrH;
+    for (const v of [0, rrHi / 2, rrHi]) {
+      el('line', { x1: L, x2: B - R, y1: yR(v), y2: yR(v), stroke: FARBE.gitter, 'stroke-width': 0.7 }, svg);
+      text(svg, L - 4, yR(v) + 4, `${+v.toFixed(1)}`, { 'text-anchor': 'end' });
+    }
+    text(svg, 4, Y.rr + 10, 'mm/h', { 'font-size': 9 });
+    for (let i = 0; i < n; i++) {
+      const lo = r.rrMin[i], hi = r.rrMax[i];
+      if (hi != null && hi >= 0.05) {
+        el('rect', { x: spalte(i) + 0.5, width: PX - 1, y: yR(hi), height: Math.max(1, yR(lo || 0) - yR(hi)), fill: FARBE.rrBand }, svg);
+      }
+      const v = r.rr[i];
+      if (v != null && v >= 0.05) {
+        el('rect', {
+          x: spalte(i) + 1.5, width: PX - 3, y: yR(v), height: yR(0) - yR(v),
+          fill: FARBE.rr, 'fill-opacity': r.quelle[i] === 'arome' ? 1 : 0.55,
+        }, svg);
+      }
+    }
+
+    // --- Heuernte-Fenster (über alle Bereiche)
+    for (const b of bereiche) {
+      el('rect', {
+        x: spalte(b.i0), width: (b.i1 - b.i0) * PX, y: Y.wolken, height: Y.rr + Y.rrH - Y.wolken,
+        fill: 'url(#schraffur)', stroke: FARBE.fenster, 'stroke-width': 1.5, rx: 2,
+      }, svg);
+    }
+
+    // --- Temperaturlinie obenauf
+    el('path', { d: linienPfad(r.t, x, yT, (i) => r.quelle[i] === 'arome'), fill: 'none', stroke: FARBE.temp, 'stroke-width': 2.4, 'stroke-linejoin': 'round' }, svg);
+    el('path', { d: linienPfad(r.t, x, yT, (i) => r.quelle[i] !== 'arome' || r.quelle[i + 1] !== 'arome'), fill: 'none', stroke: FARBE.temp, 'stroke-width': 2, 'stroke-dasharray': '5,3' }, svg);
+
+    // Übergang AROME -> Ersatzmodell markieren
+    const ende = r.quelle.findIndex((q, i) => i > 0 && q !== 'arome' && r.quelle[i - 1] === 'arome');
+    if (ende > 0) {
+      el('line', { x1: x(ende), x2: x(ende), y1: Y.wolken, y2: Y.rr + Y.rrH, stroke: '#212529', 'stroke-dasharray': '1,3' }, svg);
+      text(svg, x(ende) + 4, Y.temp + 12, `ab hier ${r.quelle[ende] === 'icon' ? 'ICON-D2' : 'ECMWF'}`, { 'font-size': 10 });
+    }
+
+    // Panelrahmen
+    for (const [y0, h] of [[Y.wolken, Y.wolkenH], [Y.temp, Y.tempH], [Y.rr, Y.rrH]]) {
+      el('rect', { x: L, y: y0, width: n * PX, height: h, fill: 'none', stroke: '#adb5bd' }, svg);
+    }
+
+    // --- Tooltip
+    const cursor = el('line', { y1: Y.wolken, y2: Y.rr + Y.rrH, stroke: '#212529', 'stroke-width': 1, visibility: 'hidden' }, svg);
+    const fang = el('rect', { x: L, y: 0, width: n * PX, height: Y.gesamt, fill: 'transparent' }, svg);
+    const f1 = (v, e = '') => (v == null ? '–' : `${(+v).toFixed(1).replace('.', ',')}${e}`);
+    const zeige = (ev) => {
+      const box = svg.getBoundingClientRect();
+      const sx = (ev.clientX - box.left) * (B / box.width);
+      const i = Math.max(0, Math.min(n - 1, Math.floor((sx - L) / PX)));
+      cursor.setAttribute('x1', x(i)); cursor.setAttribute('x2', x(i));
+      cursor.setAttribute('visibility', 'visible');
+      const quelle = { arome: 'AROME', icon: 'ICON-D2', ecmwf: 'ECMWF' }[r.quelle[i]];
+      tooltipEl.innerHTML = `<strong>${zeitLabel(daten.zeiten[i])}</strong><br>`
+        + `Temperatur: ${f1(r.t[i], ' °C')} <span class="klein">(${f1(r.tMin[i])} bis ${f1(r.tMax[i])})</span><br>`
+        + `Niederschlag: ${f1(r.rr[i], ' mm')} <span class="klein">(${f1(r.rrMin[i])} bis ${f1(r.rrMax[i])})</span><br>`
+        + `Sonne: ${r.sonne[i] == null ? '–' : Math.round(r.sonne[i] * 60) + ' min'}<br>`
+        + `Wolken h/m/t: ${[r.hoch[i], r.mittel[i], r.tief[i]].map((v) => (v == null ? '–' : Math.round(v))).join(' / ')} %<br>`
+        + `<span class="klein">Hauptmodell: ${quelle} · ${r.trocken[i] ? 'trocken' : 'nicht trocken'}</span>`;
+      tooltipEl.hidden = false;
+      const wrap = tooltipEl.parentElement.getBoundingClientRect();
+      let left = ev.clientX - wrap.left + 14;
+      if (left + 240 > wrap.width) left = ev.clientX - wrap.left - 254;
+      tooltipEl.style.left = `${Math.max(0, left)}px`;
+      tooltipEl.style.top = `${ev.clientY - wrap.top + 10}px`;
+    };
+    fang.addEventListener('pointermove', zeige);
+    fang.addEventListener('pointerdown', zeige);
+    fang.addEventListener('pointerleave', () => { tooltipEl.hidden = true; cursor.setAttribute('visibility', 'hidden'); });
+  }
+
+  return { zeichne };
+})();
