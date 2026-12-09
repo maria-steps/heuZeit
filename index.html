@@ -13,7 +13,7 @@
     <h1 class="brand">heu<span>Zeit</span></h1>
     <nav class="tabs" role="tablist">
       <button class="tab active" role="tab" aria-selected="true" data-tab="prognose">heuZeit</button>
-      <button class="tab" role="tab" aria-selected="false" data-tab="wetterkarten">Aktuelle Wetterkarten</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="wetterkarten">Aktuelles Wetter</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="prognosekarten">Prognosekarten</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="info">Info</button>
     </nav>
@@ -125,6 +125,14 @@
         <p class="klein">Live-Blitzkarte von <a href="https://www.blitzortung.org" target="_blank" rel="noopener">Blitzortung.org</a> (freiwilliges Messnetz, nicht kommerziell). Blitze bleiben 2 Stunden sichtbar und ändern mit dem Alter ihre Farbe von weiß/gelb (gerade eben) über orange bis rot und dunkelrot (älter).</p>
         <div class="karte blitzkarte"><iframe id="blitzkarte" title="Blitzkarte Blitzortung.org" loading="lazy" referrerpolicy="no-referrer"></iframe></div>
       </div>
+      <div class="card">
+        <h3>Messwerte der nächsten Wetterstationen</h3>
+        <p class="klein">Teilautomatische Wetterstationen (TAWES) der GeoSphere Austria, letzte 24 Stunden in 10-Minuten-Werten. Niederschlag und Sonnenschein als Stundensummen; die laufende Stunde (gestrichelt) zeigt die Summe der bisherigen 10-Minuten-Werte.</p>
+        <select id="station-wahl" aria-label="Station wählen" hidden></select>
+        <div id="stationen-status" class="status" hidden></div>
+        <p id="stationen-jetzt" class="klein"></p>
+        <div id="stationen-grafik" class="stationen-grafik"></div>
+      </div>
     </section>
 
     <section id="tab-prognosekarten" class="tabpanel" role="tabpanel" hidden>
@@ -196,6 +204,7 @@
           <li>ICON-D2 und ECMWF IFS: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo.com</a>, Lizenz CC BY 4.0, frei für nicht-kommerzielle Nutzung.</li>
           <li>Satellitenbilder: <a href="https://view.eumetsat.int" target="_blank" rel="noopener">EUMETSAT EUMETView</a> (Meteosat Third Generation, FCI).</li>
           <li>Radar: <a href="https://www.rainviewer.com/api.html" target="_blank" rel="noopener">RainViewer</a>, frei für nicht-kommerzielle Nutzung.</li>
+          <li>Stationsmesswerte: TAWES-Stationen (<code>tawes-v1-10min</code>) der <a href="https://data.hub.geosphere.at" target="_blank" rel="noopener">GeoSphere Austria</a>, CC BY 4.0.</li>
           <li>Nowcast: INCA-Nowcast (<code>nowcast-v1-15min-1km</code>) der <a href="https://data.hub.geosphere.at" target="_blank" rel="noopener">GeoSphere Austria</a>, CC BY 4.0. Hochrechnung aus Radar, Satellit und Messungen für die nächsten ca. 3 Stunden.</li>
           <li>Blitze: eingebettete Live-Karte von <a href="https://www.blitzortung.org" target="_blank" rel="noopener">Blitzortung.org</a> (privates, nicht kommerzielles Messnetz).</li>
           <li>Prognosekarten: AROME über GeoSphere Data Hub (Gitter ca. 13 × 13 km abgefragt), ECMWF über Open-Meteo (Gitter ca. 25 km), dazwischen geglättet.</li>
@@ -215,6 +224,7 @@
   <script src="js/heufenster.js"></script>
   <script src="js/meteogramm.js"></script>
   <script src="js/karten.js"></script>
+  <script src="js/stationen.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

@@ -370,6 +370,7 @@ HZ.karten = (() => {
             + '&MapStyle=0#7/47.6/13.3';
         }
         angelegt.wetter.forEach((k) => k.invalidateSize());
+        HZ.stationen.zeige();
       }
       if (tab === 'prognosekarten') {
         if (!angelegt.prog) angelegt.prog = prognose();
