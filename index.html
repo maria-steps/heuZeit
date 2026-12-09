@@ -260,6 +260,26 @@
           <li><strong>Puffer:</strong> nach dem Einfahren muss es noch die eingestellte Zeit trocken bleiben, weil die Modelle bei der Uhrzeit von Regen oft einige Stunden danebenliegen.</li>
           <li><strong>Ampel:</strong> Rot bei Regen über 0,5 mm auf dem Schnittgut, Regen während Einfahren oder Puffer, Gewittergefahr (CAPE über 1500 J/kg mit Regen in einem Modell), Sturmböen über 70 km/h oder sehr langer Feldliegezeit. Gelb bei wenig Regen, Regen nur in einem anderen Modell oder im Ensemble, Gewitterneigung (CAPE über 500 J/kg), Böen über 50 km/h, Taunächten oder viel Vorregen.</li>
         </ul>
+        <h3>Alle Kriterien im Überblick</h3>
+        <p class="klein">[B] = in einer Fachquelle belegt, [A] = daraus abgeleitet, an eigenen Ernten zu prüfen.</p>
+        <table>
+          <thead><tr><th>Kriterium</th><th>Grün</th><th>Gelb</th><th>Rot</th><th>Basis</th></tr></thead>
+          <tbody>
+            <tr><td>Trocknungsbilanz (Verdunstung ab Mähen)</td><td>Ziel erreicht: 9,5 / 12 / 16,5 mm je Verfahren</td><td>–</td><td>Ziel in der Prognose nicht erreicht (grau: Prognose zu kurz)</td><td>[B] DWD: 40 % Wasser = 9,5 mm, 20 % Wasser = 16,5 mm; 12 mm [A]</td></tr>
+            <tr><td>Regen auf dem Schnittgut (Hauptmodell)</td><td>kein Regen ab 0,1 mm/h</td><td>Regenereignis unter 0,5 mm</td><td>Regenereignis ab 0,5 mm</td><td>[B] DWD: unter 0,5 mm/Tag bremst kaum; Gumpenstein: über 5 mm mehr Rohasche</td></tr>
+            <tr><td>Regen beim Einfahren und im Puffer</td><td>kein Regen ab 0,1 mm/h</td><td>Puffer reicht über das Prognoseende</td><td>Regen ab 0,1 mm/h</td><td>[A] Puffer für Fehler bei der Uhrzeit von Regen</td></tr>
+            <tr><td>Regen in anderen Modellen / Ensemble</td><td>höchstens 0,5 mm/h</td><td>ICON-D2, ECMWF oder C-LAEF 90 % über 0,5 mm/h</td><td>–</td><td>[A]</td></tr>
+            <tr><td>Luftfeuchte beim Einfahren</td><td colspan="3">Einfahren erst, wenn sie unter dem Grenzwert liegt: Warmbelüftung 70 %, Kaltbelüftung/Ballen 65 %, Bodenheu 57 %</td><td>[B] DWD: über 57 % nicht unter 20 % Wasser, über 66 % nicht unter 25 %; Agroscope: lagerfähig erst unter 45–50 %</td></tr>
+            <tr><td>Feldliegezeit</td><td>Belüftung bis 36 h, Bodenheu bis 80 h</td><td>darüber</td><td>Belüftung über 60 h, Bodenheu über 120 h</td><td>[B] KTBL: Belüftungsheu 1–2 Tage, Bodenheu 3–5 Tage</td></tr>
+            <tr><td>Tau in der Nacht</td><td>keine Taunacht</td><td>Taunacht (≥ 3 h Taupunktabstand ≤ 2 °C): Nachtschwad, Abzug 0,3 mm</td><td>–</td><td>[A]; Nachtschwad [B] LK Schleswig-Holstein</td></tr>
+            <tr><td>Mähbeginn (Tau am Morgen)</td><td>Taupunktabstand ≥ 3 °C zwischen 8 und 11 Uhr</td><td>bis 11 Uhr nicht erreicht</td><td>–</td><td>[A]; DWD rechnet mit Schnitt um 8 Uhr</td></tr>
+            <tr><td>Vorregen (24 h vor dem Mähen)</td><td>bis 5 mm</td><td>über 10 mm</td><td>–</td><td>[A] nach Purdue/Rotz: nasser Boden bremst vor allem bei Bewölkung; über 5 mm trocknet der Mähtag 20 % langsamer</td></tr>
+            <tr><td>Gewitter (CAPE)</td><td>unter 500 J/kg</td><td>500 J/kg und mehr</td><td>ab 1500 J/kg und Regen in einem Modell</td><td>[A]</td></tr>
+            <tr><td>Böen</td><td>unter 50 km/h</td><td>50–70 km/h (Schwad verweht)</td><td>ab 70 km/h</td><td>[A]; Wind wirkt sonst über die Verdunstung</td></tr>
+            <tr><td>Sonne, Temperatur, Luftfeuchte, Wind</td><td colspan="3">keine eigene Ampel: sie stecken in der Verdunstung ET0 und verlängern oder verkürzen die Feldliegezeit</td><td>[B] Rotz: Sonne ist der Hauptantrieb, bei Bewölkung bis 6 Tage statt 1,5</td></tr>
+          </tbody>
+        </table>
+
         <p>Die Werte mit Quelle: DWD (Verdunstungssummen, Luftfeuchte-Gleichgewicht, Regen), Agroscope und KTBL (Trockenmasse, Feldliegezeit), Purdue und Rotz (Sonne, Bodenfeuchte). Abzüge für Regen und Tau sowie die Ampel-Grenzen sind abgeleitet und sollten an eigenen Ernten geprüft werden. Alle Werte stehen in <code>js/config.js</code>.</p>
 
         <h2>Testmodus</h2>
