@@ -8,7 +8,7 @@ Webapp zur Wetterprognose für die Heuernte in Österreich. Statische Seite (HTM
 - Eingabe der nötigen Trockenzeit (Stunden oder Tage) und des Beginns (00:00, Vormittag, Mittag, Abend)
 - Meteogramm mit Wolken nach Höhe, Sonnenschein, Temperatur und Niederschlag samt Spannbreite mehrerer Modelle
 - Grün schraffierte mögliche Heuernte-Fenster
-- Tab „Aktuelles Wetter“: Satellitenbild (Meteosat, VIS/IR, 5 h), Radar (RainViewer, 2 h) mit Legende, Blitzkarte (Blitzortung.org), Messwerte der 3 nächsten TAWES-Stationen (Temperatur, Luftfeuchte, Niederschlag und Sonnenschein pro Stunde, letzte 24 h)
+- Tab „Aktuelles Wetter“: Messwerte der 5 nächsten TAWES-Stationen (Temperatur, Luftfeuchte, Niederschlag und Sonnenschein pro Stunde, letzte 24 h), Radar (RainViewer, 2 h) mit Legende, Blitzkarte (Blitzortung.org), Satellitenbild (Meteosat, VIS/IR, 5 h)
 - Tab „Prognosekarten“: Niederschlag als Nowcast INCA, dann Wettermodell AROME, dann ECMWF, deutlich gekennzeichnet; Summenkarte mit frei wählbarem Zeitraum
 - Verweis auf den GeoSphere-Wetterbericht des Bundeslandes
 - Info-Tab mit Datenquellen und Lesehilfe

@@ -1,4 +1,4 @@
-// Messwerte der nächstgelegenen GeoSphere-Wetterstationen (TAWES, 10-Minuten-Werte, letzte 24 h)
+// Messwerte der 5 nächstgelegenen GeoSphere-Wetterstationen (TAWES, 10-Minuten-Werte, letzte 24 h)
 HZ.stationen = (() => {
   const API = 'https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min';
   const NS = 'http://www.w3.org/2000/svg';
@@ -20,7 +20,7 @@ HZ.stationen = (() => {
   const km = (s, ort) => Math.hypot((s.lat - ort.lat) * 111.2, (s.lon - ort.lon) * 111.2 * Math.cos(ort.lat * Math.PI / 180));
 
   const naechste = (stationen, ort) => stationen.filter((s) => s.is_active)
-    .map((s) => ({ ...s, km: km(s, ort) })).sort((a, b) => a.km - b.km).slice(0, 3);
+    .map((s) => ({ ...s, km: km(s, ort) })).sort((a, b) => a.km - b.km).slice(0, 5);
 
   const name = (s) => s.name.toLowerCase().replace(/(^|[\s/\-(])\S/g, (c) => c.toUpperCase());
   const fmt = (ms, opt) => new Date(ms).toLocaleString('de-AT', { timeZone: HZ.config.zeitzone, ...opt });

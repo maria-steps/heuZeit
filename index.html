@@ -98,10 +98,12 @@
     <section id="tab-wetterkarten" class="tabpanel" role="tabpanel" hidden>
       <div id="wetterkarten-status" class="status" hidden></div>
       <div class="card">
-        <h3>Satellitenbild</h3>
-        <p class="klein">Meteosat (MTG), letzte 5 Stunden in 10-Minuten-Schritten. Tagsüber sichtbarer Kanal (VIS 0,6 µm, 500 m), nachts Infrarot (IR 10,5 µm, 1 km): helle Flächen sind hohe, kalte Wolken.</p>
-        <div id="karte-sat" class="karte"></div>
-        <div id="zeit-sat" class="zeitleiste"></div>
+        <h3>Messwerte der nächsten Wetterstationen</h3>
+        <p class="klein">Teilautomatische Wetterstationen (TAWES) der GeoSphere Austria, letzte 24 Stunden in 10-Minuten-Werten. Niederschlag und Sonnenschein als Stundensummen; die laufende Stunde (gestrichelt) zeigt die Summe der bisherigen 10-Minuten-Werte.</p>
+        <select id="station-wahl" aria-label="Station wählen" hidden></select>
+        <div id="stationen-status" class="status" hidden></div>
+        <p id="stationen-jetzt" class="klein"></p>
+        <div id="stationen-grafik" class="stationen-grafik"></div>
       </div>
       <div class="card">
         <h3>Radarbild</h3>
@@ -126,12 +128,10 @@
         <div class="karte blitzkarte"><iframe id="blitzkarte" title="Blitzkarte Blitzortung.org" loading="lazy" referrerpolicy="no-referrer"></iframe></div>
       </div>
       <div class="card">
-        <h3>Messwerte der nächsten Wetterstationen</h3>
-        <p class="klein">Teilautomatische Wetterstationen (TAWES) der GeoSphere Austria, letzte 24 Stunden in 10-Minuten-Werten. Niederschlag und Sonnenschein als Stundensummen; die laufende Stunde (gestrichelt) zeigt die Summe der bisherigen 10-Minuten-Werte.</p>
-        <select id="station-wahl" aria-label="Station wählen" hidden></select>
-        <div id="stationen-status" class="status" hidden></div>
-        <p id="stationen-jetzt" class="klein"></p>
-        <div id="stationen-grafik" class="stationen-grafik"></div>
+        <h3>Satellitenbild</h3>
+        <p class="klein">Meteosat (MTG), letzte 5 Stunden in 10-Minuten-Schritten. Tagsüber sichtbarer Kanal (VIS 0,6 µm, 500 m), nachts Infrarot (IR 10,5 µm, 1 km): helle Flächen sind hohe, kalte Wolken.</p>
+        <div id="karte-sat" class="karte"></div>
+        <div id="zeit-sat" class="zeitleiste"></div>
       </div>
     </section>
 
