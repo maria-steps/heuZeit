@@ -12,7 +12,7 @@
   <header class="topbar">
     <h1 class="brand">heu<span>Zeit</span></h1>
     <nav class="tabs" role="tablist">
-      <button class="tab active" role="tab" aria-selected="true" data-tab="prognose">Prognose</button>
+      <button class="tab active" role="tab" aria-selected="true" data-tab="prognose">heuZeit</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="wetterkarten">Aktuelle Wetterkarten</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="prognosekarten">Prognosekarten</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="info">Info</button>
@@ -87,6 +87,11 @@
           </ul>
           <p id="modellstand" class="klein"></p>
         </div>
+        <div id="wettertext" class="card" hidden>
+          <h3>Wetterbericht <span id="wettertext-land"></span></h3>
+          <p class="klein">Die Prognosetexte der GeoSphere Austria (Österreichs staatlicher Wetterdienst) dürfen ohne Genehmigung nicht in andere Seiten übernommen werden. Hier geht es direkt zum Text:</p>
+          <p><a id="wettertext-link" href="https://www.geosphere.at/de" target="_blank" rel="noopener">Prognose der GeoSphere Austria öffnen</a></p>
+        </div>
       </div>
     </section>
 
@@ -127,9 +132,10 @@
       <div class="karten-raster">
         <div class="card">
           <h3>Niederschlag pro Stunde</h3>
-          <p class="klein">AROME, nach dessen Ende (ca. 2,5 Tage) ECMWF.</p>
+          <p class="klein">Zuerst <b>Nowcast INCA</b> (nächste ca. 2–3 Stunden in 15-Minuten-Schritten, aus Radar und Messungen hochgerechnet), danach <b>Wettermodell</b>: AROME (bis ca. 2,5 Tage), dann ECMWF. Der Farbbalken unter dem Regler und das Schild in der Karte zeigen, welche Quelle gerade zu sehen ist.</p>
           <div id="karte-rr" class="karte"></div>
           <div id="zeit-rr" class="zeitleiste"></div>
+          <div id="quellen-rr" class="quellband"></div>
           <div id="legende-rr" class="farblegende"></div>
         </div>
         <div class="card">
@@ -141,6 +147,7 @@
             <input id="summe-von" type="range" min="0" step="1" aria-label="Beginn">
             <input id="summe-bis" type="range" min="0" step="1" aria-label="Ende">
           </div>
+          <div id="quellen-summe" class="quellband"></div>
           <div id="summe-marken" class="marken"></div>
           <p id="summe-label" class="zeitlabel"></p>
           <div id="legende-summe" class="farblegende"></div>
@@ -189,6 +196,7 @@
           <li>ICON-D2 und ECMWF IFS: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo.com</a>, Lizenz CC BY 4.0, frei für nicht-kommerzielle Nutzung.</li>
           <li>Satellitenbilder: <a href="https://view.eumetsat.int" target="_blank" rel="noopener">EUMETSAT EUMETView</a> (Meteosat Third Generation, FCI).</li>
           <li>Radar: <a href="https://www.rainviewer.com/api.html" target="_blank" rel="noopener">RainViewer</a>, frei für nicht-kommerzielle Nutzung.</li>
+          <li>Nowcast: INCA-Nowcast (<code>nowcast-v1-15min-1km</code>) der <a href="https://data.hub.geosphere.at" target="_blank" rel="noopener">GeoSphere Austria</a>, CC BY 4.0. Hochrechnung aus Radar, Satellit und Messungen für die nächsten ca. 3 Stunden.</li>
           <li>Blitze: eingebettete Live-Karte von <a href="https://www.blitzortung.org" target="_blank" rel="noopener">Blitzortung.org</a> (privates, nicht kommerzielles Messnetz).</li>
           <li>Prognosekarten: AROME über GeoSphere Data Hub (Gitter ca. 13 × 13 km abgefragt), ECMWF über Open-Meteo (Gitter ca. 25 km), dazwischen geglättet.</li>
           <li>Kartenhintergrund: © OpenStreetMap-Mitwirkende.</li>

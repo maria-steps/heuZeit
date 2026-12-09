@@ -122,3 +122,15 @@ button { font: inherit; cursor: pointer; }
 /* Grenzlinien über dem Satellitenbild gelb einfärben, damit sie auf Wolken sichtbar sind */
 .grenzen { filter: brightness(0) invert(85%) sepia(80%) saturate(900%) hue-rotate(5deg); opacity: 0.9; }
 .blitzkarte iframe { width: 100%; height: 100%; border: 0; display: block; }
+
+/* Quellen-Kennzeichnung bei den Prognosekarten: Nowcast vs. Wettermodell */
+.quellband { position: relative; height: 18px; margin: 4px 0 2px; font-size: .68rem; }
+#quellen-summe { margin-left: 0; }
+.quellband span { position: absolute; top: 0; height: 18px; line-height: 18px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0 4px; box-sizing: border-box; border-right: 2px solid #fff; color: #fff; font-weight: 600; }
+.q-nowcast { background: #e8590c; }
+.q-modell { background: #2b8a3e; }
+.q-modell2 { background: #5c940d; }
+.q-leer { background: #adb5bd; }
+.quellschild { padding: 4px 8px; border-radius: 4px; color: #fff; font-weight: 700; font-size: .8rem; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.quellleg { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: .75rem; color: var(--grau); margin-bottom: 4px; }
+.quellleg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }

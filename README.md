@@ -8,6 +8,9 @@ Webapp zur Wetterprognose für die Heuernte in Österreich. Statische Seite (HTM
 - Eingabe der nötigen Trockenzeit (Stunden oder Tage) und des Beginns (00:00, Vormittag, Mittag, Abend)
 - Meteogramm mit Wolken nach Höhe, Sonnenschein, Temperatur und Niederschlag samt Spannbreite mehrerer Modelle
 - Grün schraffierte mögliche Heuernte-Fenster
+- Tab „Aktuelle Wetterkarten“: Satellitenbild (Meteosat, VIS/IR, 5 h), Radar (RainViewer, 2 h) mit Legende, Blitzkarte (Blitzortung.org)
+- Tab „Prognosekarten“: Niederschlag als Nowcast INCA, dann Wettermodell AROME, dann ECMWF, deutlich gekennzeichnet; Summenkarte mit frei wählbarem Zeitraum
+- Verweis auf den GeoSphere-Wetterbericht des Bundeslandes
 - Info-Tab mit Datenquellen und Lesehilfe
 
 ## Datenquellen
@@ -18,6 +21,9 @@ Webapp zur Wetterprognose für die Heuernte in Österreich. Statische Seite (HTM
 | C-LAEF Ensemble (p10/p50/p90) | GeoSphere Data Hub | `ensemble-v2-1h-1km` |
 | ICON-D2 | Open-Meteo | `models=icon_d2` |
 | ECMWF IFS HRES | Open-Meteo | `models=ecmwf_ifs` |
+| INCA-Nowcast (15 min, 3 h) | GeoSphere Data Hub | `nowcast-v1-15min-1km` |
+
+Karten: EUMETSAT WMS (Satellit), RainViewer (Radar, nicht-kommerziell), Blitzortung.org (eingebettete Karte), OpenStreetMap.
 
 Ortssuche: Open-Meteo Geocoding, für Postleitzahlen Nominatim (OpenStreetMap).
 
@@ -34,4 +40,5 @@ Open-Meteo ist kostenlos nur für nicht-kommerzielle Nutzung. GeoSphere erlaubt 
 - `js/api.js` – Ortssuche und Wetterdaten
 - `js/heufenster.js` – Hauptmodell, Spannbreiten, Suche nach Trockenfenstern
 - `js/meteogramm.js` – Zeichnung als SVG
+- `js/karten.js` – Wetterkarten und Prognosekarten (Leaflet)
 - `js/app.js` – Bedienung

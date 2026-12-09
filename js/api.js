@@ -25,6 +25,7 @@ HZ.api = (() => {
           name: x.name,
           zusatz: [x.admin2, x.admin1, x.country_code !== 'AT' ? x.country : null].filter(Boolean).join(', '),
           lat: x.latitude, lon: x.longitude, hoehe: x.elevation,
+          bundesland: x.country_code === 'AT' ? x.admin1 : null,
         }));
     }
     if (plz || treffer.length === 0) {
@@ -37,10 +38,18 @@ HZ.api = (() => {
           name: a.postcode && plz ? `${a.postcode} ${ort}` : (ort || x.name),
           zusatz: [a.county, a.state].filter(Boolean).join(', '),
           lat: parseFloat(x.lat), lon: parseFloat(x.lon), hoehe: null,
+          bundesland: a.state || null,
         };
       });
     }
     return treffer;
+  }
+
+  // Bundesland zu einer Koordinate (für GPS-Standorte), über Nominatim
+  async function bundesland(lat, lon) {
+    const d = await holeJson(`${C.api.nominatim.replace('/search', '/reverse')}?lat=${lat}&lon=${lon}&zoom=5&format=jsonv2&addressdetails=1&accept-language=de`);
+    const a = (d && d.address) || {};
+    return a.country_code === 'at' ? a.state || null : null;
   }
 
   // ---------- Hilfen ----------
@@ -170,5 +179,5 @@ HZ.api = (() => {
     return daten;
   }
 
-  return { sucheOrt, holePrognose, stundenwerte };
+  return { sucheOrt, bundesland, holePrognose, stundenwerte };
 })();

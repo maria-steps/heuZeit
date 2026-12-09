@@ -124,22 +124,31 @@ HZ.karten = (() => {
     return p;
   };
 
-  async function holeArome(fortschritt) {
+  // Punktgitter über GeoSphere-Zeitreihen holen (je 220 Punkte, höchstens drei Abfragen gleichzeitig wegen Limit 5/s)
+  async function holeGeosphere(dataset, param, fortschritt) {
     const p = punkte(GITTER_AROME);
     const teile = []; for (let i = 0; i < p.length; i += 220) teile.push(p.slice(i, i + 220));
     let zeiten = null; const werte = new Array(p.length);
     let fertig = 0;
-    // höchstens drei Abfragen gleichzeitig (GeoSphere-Limit 5/s)
     const arbeite = async (k) => {
-      const u = `${HZ.config.api.geosphere}/${HZ.config.api.aromeDataset}?parameters=tp&output_format=geojson&`
+      const u = `${HZ.config.api.geosphere}/${dataset}?parameters=${param}&output_format=geojson&`
         + teile[k].map((q) => `lat_lon=${q[0]},${q[1]}`).join('&');
       const d = await fetch(u).then((r) => { if (!r.ok) throw new Error(`GeoSphere HTTP ${r.status}`); return r.json(); });
-      zeiten = d.timestamps.map((s) => Date.parse(s));
-      d.features.forEach((f, n) => { werte[k * 220 + n] = HZ.api.stundenwerte(f.properties.parameters.tp.data); });
-      fortschritt(++fertig, teile.length);
+      zeiten = d.timestamps.map((x) => Date.parse(x));
+      d.features.forEach((f, n) => { werte[k * 220 + n] = HZ.api.stundenwerte(f.properties.parameters[param].data); });
+      if (fortschritt) fortschritt(++fertig, teile.length);
     };
     for (let k = 0; k < teile.length; k += 3) await Promise.all([0, 1, 2].filter((n) => k + n < teile.length).map((n) => arbeite(k + n)));
     return { gitter: GITTER_AROME, zeiten, werte };
+  }
+  const holeArome = (f) => holeGeosphere(HZ.config.api.aromeDataset, 'tp', f);
+  // Parametername für Niederschlag im Nowcast: 'rr' (15-min-Summe); Ausweichnamen falls die API ihn ablehnt
+  async function holeNowcast() {
+    let fehler = null;
+    for (const p of ['rr', 'rain', 'tp']) {
+      try { return await holeGeosphere(HZ.config.api.nowcastDataset, p); } catch (e) { fehler = e; if (!/HTTP 4\d\d/.test(e.message)) break; }
+    }
+    throw fehler;
   }
 
   async function holeEcmwf() {
@@ -199,15 +208,51 @@ HZ.karten = (() => {
     return canvas.toDataURL();
   }
 
+  // Kennzeichnung Nowcast / Wettermodell
+  const QUELLEN = {
+    INCA: { text: 'Nowcast INCA', art: 'nowcast' },
+    AROME: { text: 'Wettermodell AROME', art: 'modell' },
+    ECMWF: { text: 'Wettermodell ECMWF', art: 'modell2' },
+    '–': { text: 'keine Daten', art: 'leer' },
+  };
+  function quellband(el, frames) {
+    // farbige Abschnitte unter dem Regler: Nowcast, AROME, ECMWF
+    const n = frames.length; const teile = [];
+    frames.forEach((f, i) => { const l = teile[teile.length - 1]; if (l && l.q === f.quelle) l.bis = i + 1; else teile.push({ q: f.quelle, von: i, bis: i + 1 }); });
+    el.innerHTML = teile.map((t) => `<span class="q-${QUELLEN[t.q].art}" style="left:${(t.von / n) * 100}%;width:${((t.bis - t.von) / n) * 100}%"
+      title="${QUELLEN[t.q].text}">${QUELLEN[t.q].text}</span>`).join('');
+    // Legende darunter, weil der Nowcast-Abschnitt sehr schmal ist
+    let leg = el.nextElementSibling;
+    if (!leg || !leg.classList.contains('quellleg')) { leg = document.createElement('div'); leg.className = 'quellleg'; el.after(leg); }
+    leg.innerHTML = teile.map((t) => `<span><i class="q-${QUELLEN[t.q].art}"></i>${QUELLEN[t.q].text}${t.q === 'INCA' ? ` (bis ${HZ.zeit.zeitLabel(frames[t.bis - 1].t)})` : ''}</span>`).join('');
+  }
+  function quellSchild(k) {
+    const c = L.control({ position: 'topright' });
+    c.onAdd = () => { const d = L.DomUtil.create('div', 'quellschild'); return d; };
+    c.addTo(k);
+    return (q) => { const d = c.getContainer(); d.className = `quellschild q-${QUELLEN[q].art}`; d.textContent = QUELLEN[q].text; };
+  }
+
+  // Quellband genau unter den Regler der Zeitleiste legen
+  function passeQuellband() {
+    const band = document.getElementById('quellen-rr'), r = document.querySelector('#zeit-rr input');
+    if (!band || !r || !r.offsetWidth) return;
+    const a = band.parentNode.getBoundingClientRect(), b = r.getBoundingClientRect();
+    band.style.marginLeft = `${b.left - a.left - parseFloat(getComputedStyle(band.parentNode).paddingLeft)}px`;
+    band.style.width = `${b.width}px`;
+  }
+  window.addEventListener('resize', passeQuellband);
+
   function prognose() {
     const status = document.getElementById('prognosekarten-status');
     status.hidden = false;
     status.textContent = 'Niederschlagsdaten werden geladen …';
 
-    // Karten sofort anlegen, Daten kommen nach (zuerst ECMWF, AROME ersetzt die ersten ca. 2,5 Tage, sobald geladen)
+    // Karten sofort anlegen, Daten kommen nach (zuerst ECMWF, dann INCA-Nowcast und AROME)
     const k1 = neueKarte('karte-rr');
     ortMarker(k1);
-    const ov1 = L.imageOverlay('data:,', GRENZEN, { attribution: 'AROME: GeoSphere Austria · ECMWF: Open-Meteo' }).addTo(k1);
+    const ov1 = L.imageOverlay('data:,', GRENZEN, { attribution: 'INCA, AROME: GeoSphere Austria · ECMWF: Open-Meteo' }).addTo(k1);
+    const schild1 = quellSchild(k1);
     const c1 = document.createElement('canvas');
     legende(document.getElementById('legende-rr'), STUFEN_H, 'mm pro Stunde');
     const k2 = neueKarte('karte-summe');
@@ -216,68 +261,94 @@ HZ.karten = (() => {
     const c2 = document.createElement('canvas');
     legende(document.getElementById('legende-summe'), STUFEN_S, 'mm im Zeitraum');
 
-    const start = Math.floor(Date.now() / STUNDE) * STUNDE + STUNDE;
-    const stunden = []; for (let t = start; t < start + HZ.config.prognoseTage * 24 * STUNDE; t += STUNDE) stunden.push(t);
     const { lats, lons } = rasterKoordinaten();
     const von = document.getElementById('summe-von'), bis = document.getElementById('summe-bis');
     const band = document.getElementById('summe-band'), lab = document.getElementById('summe-label');
-    von.max = bis.max = stunden.length;
-    von.value = 0; bis.value = Math.min(24, stunden.length);
     const marken = document.getElementById('summe-marken');
-    marken.innerHTML = '';
-    stunden.forEach((t, i) => {
-      if (HZ.zeit.teile(t).stunde !== 0) return;
-      const m = document.createElement('span');
-      m.style.left = `${(i / stunden.length) * 100}%`;
-      m.textContent = HZ.zeit.tagLabel(t);
-      marken.appendChild(m);
-    });
 
-    let felder = [], quelle = [], zl = null;
+    let frames = [], felder = [], zl = null;
     const summe = () => {
       if (!felder.length) return;
       let a = +von.value, b = +bis.value;
       if (a > b) [a, b] = [b, a];
-      if (a === b) b = Math.min(stunden.length, a + 1);
-      band.style.left = `${(a / stunden.length) * 100}%`;
-      band.style.width = `${((b - a) / stunden.length) * 100}%`;
+      if (a === b) b = Math.min(frames.length, a + 1);
+      band.style.left = `${(a / frames.length) * 100}%`;
+      band.style.width = `${((b - a) / frames.length) * 100}%`;
       const f = new Float32Array(RB * RH);
       for (let h = a; h < b; h++) { const g = felder[h]; for (let n = 0; n < f.length; n++) f[n] += Number.isNaN(g[n]) ? 0 : g[n]; }
-      lab.textContent = `${fmtZeit(stunden[a] - STUNDE)} bis ${fmtZeit(stunden[b - 1])} (${b - a} Stunden)`;
+      const std = (frames[b - 1].t - frames[a].t) / STUNDE + frames[a].h;
+      lab.textContent = `${fmtZeit(frames[a].t - frames[a].h * STUNDE)} bis ${fmtZeit(frames[b - 1].t)} (${String(+std.toFixed(2)).replace('.', ',')} Stunden)`;
       ov2.setUrl(zeichneRaster(c2, f, STUFEN_S));
     };
     von.oninput = summe; bis.oninput = summe;
 
-    // je Stunde ein Feld auf dem Darstellungsraster
-    const aufbauen = (A, E) => {
+    // Bildfolge: INCA-Nowcast (15 min) bis zur letzten vollen Stunde, danach stündlich AROME, dann ECMWF
+    const aufbauen = (N, A, E) => {
+      const altZeit = zl && zl.index() > 0 ? zl.zeit : null;
+      const jetzt = Date.now();
+      const ende = Math.floor(jetzt / STUNDE) * STUNDE + (HZ.config.prognoseTage * 24 + 1) * STUNDE;
+      frames = [];
+      let ncEnde = Math.floor(jetzt / STUNDE) * STUNDE;
+      if (N) {
+        const letzteVolle = Math.floor(Math.max(...N.zeiten) / STUNDE) * STUNDE;
+        N.zeiten.forEach((t, i) => { if (t > jetzt && t <= letzteVolle) frames.push({ t, h: 0.25, quelle: 'INCA', q: N, ti: i }); });
+        if (frames.length) ncEnde = letzteVolle;
+      }
       const aIdx = A ? new Map(A.zeiten.map((t, i) => [t, i])) : new Map();
       const eIdx = E ? new Map(E.zeiten.map((t, i) => [t, i])) : new Map();
-      quelle = [];
-      felder = stunden.map((t) => {
+      for (let t = ncEnde + STUNDE; t < ende; t += STUNDE) {
+        if (aIdx.has(t)) frames.push({ t, h: 1, quelle: 'AROME', q: A, ti: aIdx.get(t) });
+        else if (eIdx.has(t)) frames.push({ t, h: 1, quelle: 'ECMWF', q: E, ti: eIdx.get(t) });
+        else frames.push({ t, h: 1, quelle: '–', q: null });
+      }
+      felder = frames.map((fr) => {
         const f = new Float32Array(RB * RH).fill(NaN);
-        let q = null, ti = null;
-        if (aIdx.has(t)) { q = A; ti = aIdx.get(t); quelle.push('AROME'); } else if (eIdx.has(t)) { q = E; ti = eIdx.get(t); quelle.push('ECMWF'); } else quelle.push('–');
-        if (q) for (let y = 0; y < RH; y++) for (let x = 0; x < RB; x++) f[y * RB + x] = probe(q, ti, lats[y], lons[x]);
+        if (fr.q) for (let y = 0; y < RH; y++) for (let x = 0; x < RB; x++) f[y * RB + x] = probe(fr.q, fr.ti, lats[y], lons[x]);
         return f;
       });
-      const i = zl ? zl.index() : 0;
+      // Stundenkarte zeigt mm/h, auch für 15-min-Schritte
+      const rate = (i) => { const g = felder[i], h = frames[i].h; return h === 1 ? g : g.map((v) => v / h); };
+      const altT = altZeit ? frames.findIndex((fr) => fr.t >= altZeit) : 0;
       if (zl) zl.stop();
-      zl = zeitleiste(document.getElementById('zeit-rr'), stunden.length, (n) => `${fmtZeit(stunden[n])} · ${quelle[n]}`,
-        (n) => ov1.setUrl(zeichneRaster(c1, felder[n], STUFEN_H)), i);
+      const z = zeitleiste(document.getElementById('zeit-rr'), frames.length,
+        (n) => `${fmtZeit(frames[n].t)} · ${QUELLEN[frames[n].quelle].text}`,
+        (n) => { ov1.setUrl(zeichneRaster(c1, rate(n), STUFEN_H)); schild1(frames[n].quelle); }, Math.max(0, altT));
+      zl = { ...z, get zeit() { return frames[z.index()].t; } };
+      quellband(document.getElementById('quellen-rr'), frames);
+      passeQuellband();
+      quellband(document.getElementById('quellen-summe'), frames);
+
+      von.max = bis.max = frames.length;
+      const tag = frames.findIndex((fr) => fr.t >= frames[0].t + 23.9 * STUNDE);
+      von.value = 0; bis.value = tag > 0 ? tag + 1 : frames.length;
+      marken.innerHTML = '';
+      frames.forEach((fr, i) => {
+        const p = HZ.zeit.teile(fr.t);
+        if (p.stunde !== 0 || fr.h !== 1 || new Date(fr.t).getUTCMinutes() !== 0) return;
+        const m = document.createElement('span');
+        m.style.left = `${(i / frames.length) * 100}%`;
+        m.textContent = HZ.zeit.tagLabel(fr.t);
+        marken.appendChild(m);
+      });
       summe();
     };
 
     (async () => {
-      const aP = holeArome((a, b) => { status.textContent = `AROME wird geladen … ${a} von ${b}`; });
-      let E = null;
-      try { E = await holeEcmwf(); aufbauen(null, E); status.textContent = 'ECMWF geladen, AROME wird geladen …'; } catch (e) { console.error(e); }
-      try {
-        aufbauen(await aP, E);
-        status.hidden = true;
-      } catch (e) {
-        console.error(e);
-        status.textContent = E ? 'AROME derzeit nicht verfügbar, Karten zeigen nur ECMWF.' : `Niederschlagsdaten konnten nicht geladen werden: ${e.message}`;
-      }
+      let N = null, A = null, E = null;
+      const meldung = () => {
+        const fehlt = [];
+        if (!N) fehlt.push('INCA-Nowcast'); if (!A) fehlt.push('AROME');
+        return fehlt;
+      };
+      const nP = holeNowcast().then((x) => { N = x; }).catch((e) => console.error('Nowcast', e));
+      const aP = holeArome((a, b) => { status.textContent = `AROME wird geladen … ${a} von ${b}`; }).then((x) => { A = x; }).catch((e) => console.error('AROME', e));
+      try { E = await holeEcmwf(); aufbauen(N, A, E); } catch (e) { console.error(e); }
+      await nP; if (N) aufbauen(N, A, E);
+      await aP; if (A || N || E) aufbauen(N, A, E);
+      const fehlt = meldung();
+      if (!N && !A && !E) status.textContent = 'Niederschlagsdaten konnten nicht geladen werden.';
+      else if (fehlt.length) status.textContent = `${fehlt.join(' und ')} derzeit nicht verfügbar, Karten zeigen die übrigen Daten.`;
+      else status.hidden = true;
     })();
     return [k1, k2];
   }
@@ -290,8 +361,8 @@ HZ.karten = (() => {
         if (!angelegt.wetter) {
           angelegt.wetter = [satellit(), radar()];
           // Blitzortung.org-Live-Karte (Einbettung laut map.blitzortung.org/mapexample.html), Ausschnitt Österreich
-          document.getElementById('blitzkarte').src = 'https://map.blitzortung.org/index.php?interactive=1&NavigationControl=1'
-            + '&FullScreenControl=0&Cookies=0&InfoDiv=0&MenuButtonDiv=1&ScaleControl=1&LinksCheckboxChecked=0'
+          document.getElementById('blitzkarte').src = 'https://map.blitzortung.org/index.php?interactive=0&NavigationControl=0'
+            + '&FullScreenControl=0&Cookies=0&InfoDiv=0&MenuButtonDiv=0&ScaleControl=1&LinksCheckboxChecked=0'
             + '&MapStyle=0#7/47.6/13.3';
         }
         angelegt.wetter.forEach((k) => k.invalidateSize());
@@ -299,6 +370,7 @@ HZ.karten = (() => {
       if (tab === 'prognosekarten') {
         if (!angelegt.prog) angelegt.prog = prognose();
         angelegt.prog.forEach((k) => k.invalidateSize());
+        passeQuellband();
       }
     } catch (e) {
       console.error(e);

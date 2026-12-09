@@ -153,11 +153,22 @@
     }
 
     HZ.meteogramm.zeichne($('#meteogramm'), d, r, bereiche, $('#tooltip'));
+    if (gewaehlt) wettertext(gewaehlt);
 
     const ref = (s) => (s ? zeitLabel(Date.parse(s)) : '–');
     if (d.testDatum) $('#modellstand').textContent = 'Testmodus: Daten aus der Historical-Forecast-API von Open-Meteo';
     else $('#modellstand').textContent = `Modelllauf AROME: ${ref(d.arome && d.arome.referenz)} · C-LAEF: ${ref(d.claef && d.claef.referenz)} · `
       + `abgerufen ${new Date(d.geholt).toLocaleString('de-AT', { timeZone: HZ.config.zeitzone, dateStyle: 'short', timeStyle: 'short' })}`;
+  }
+
+  // ---------- Verweis auf den GeoSphere-Wetterbericht fürs Bundesland ----------
+  async function wettertext(ort) {
+    const box = $('#wettertext');
+    let land = ort.bundesland;
+    if (!land) { try { land = await HZ.api.bundesland(ort.lat, ort.lon); ort.bundesland = land; } catch (e) { land = null; } }
+    $('#wettertext-land').textContent = land ? `für ${land}` : 'für Österreich';
+    $('#wettertext-link').textContent = land ? `Prognose für ${land} bei GeoSphere Austria öffnen (dort ${land} wählen)` : 'Prognose für Österreich bei GeoSphere Austria öffnen';
+    box.hidden = false;
   }
 
   // ---------- letzter Ort ----------

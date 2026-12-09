@@ -22,5 +22,6 @@ HZ.config = {
     geosphere: 'https://dataset.api.hub.geosphere.at/v1/timeseries/forecast',
     aromeDataset: 'nwp-v2-1h-1km',
     claefDataset: 'ensemble-v2-1h-1km',
+    nowcastDataset: 'nowcast-v1-15min-1km',
   },
 };
