@@ -68,10 +68,18 @@ HZ.api = (() => {
   }
 
   // ---------- Open-Meteo ----------
-  async function holeOpenMeteo(lat, lon) {
-    const vars = 'temperature_2m,precipitation,cloud_cover_low,cloud_cover_mid,cloud_cover_high,sunshine_duration,is_day';
-    const u = `${C.api.openMeteo}?latitude=${lat}&longitude=${lon}&hourly=${vars}`
-      + `&models=icon_d2,ecmwf_ifs&forecast_days=${C.prognoseTage + 1}&timezone=GMT&timeformat=unixtime`;
+  const OM_VARS = 'temperature_2m,relative_humidity_2m,precipitation,rain,showers,cloud_cover_low,cloud_cover_mid,cloud_cover_high,sunshine_duration,is_day';
+  async function holeOpenMeteo(lat, lon, testDatum) {
+    let u;
+    if (testDatum) {
+      // Testmodus: archivierte Vorhersagen (Historical Forecast API), inkl. AROME
+      const bis = new Date(Date.parse(testDatum) + C.prognoseTage * 86400e3).toISOString().slice(0, 10);
+      u = `${C.api.openMeteoArchiv}?latitude=${lat}&longitude=${lon}&hourly=${OM_VARS}`
+        + `&models=icon_d2,ecmwf_ifs,geosphere_arome_austria&start_date=${testDatum}&end_date=${bis}&timezone=GMT&timeformat=unixtime`;
+    } else {
+      u = `${C.api.openMeteo}?latitude=${lat}&longitude=${lon}&hourly=${OM_VARS}`
+        + `&models=icon_d2,ecmwf_ifs&forecast_days=${C.prognoseTage + 1}&timezone=GMT&timeformat=unixtime`;
+    }
     const d = await holeJson(u);
     if (d.error) throw new Error(d.reason);
     return d;
@@ -90,52 +98,64 @@ HZ.api = (() => {
   }
 
   // ---------- alles zusammen ----------
-  async function holePrognose(lat, lon) {
-    const key = `hz:${lat.toFixed(3)},${lon.toFixed(3)}`;
+  // testDatum (JJJJ-MM-TT): statt aktueller Prognose archivierte Vorhersagen ab diesem Tag
+  async function holePrognose(lat, lon, testDatum = null) {
+    const key = `hz:${lat.toFixed(3)},${lon.toFixed(3)},${testDatum || 'live'}`;
     try {
       const c = JSON.parse(sessionStorage.getItem(key) || 'null');
       if (c && Date.now() - c.geholt < C.cacheMinuten * 60e3) return c;
     } catch (e) { /* egal */ }
 
+    const leer = Promise.reject(new Error('im Testmodus nicht verfügbar'));
+    leer.catch(() => {});
     const [om, arome, claef] = await Promise.allSettled([
-      holeOpenMeteo(lat, lon),
-      holeGeosphere(C.api.aromeDataset, ['2t', 'tp', 'sund', 'tcc'], lat, lon),
-      holeGeosphere(C.api.claefDataset, ['2t_p10', '2t_p50', '2t_p90', 'tp_p10', 'tp_p50', 'tp_p90', 'sund_p50'], lat, lon),
+      holeOpenMeteo(lat, lon, testDatum),
+      testDatum ? leer : holeGeosphere(C.api.aromeDataset, ['2t', '2r', 'tp', 'sf', 'sund', 'tcc'], lat, lon),
+      testDatum ? leer : holeGeosphere(C.api.claefDataset, ['2t_p10', '2t_p50', '2t_p90', 'tp_p10', 'tp_p50', 'tp_p90', 'sf_p50', 'sund_p50'], lat, lon),
     ]);
     if (om.status !== 'fulfilled') throw new Error('Open-Meteo nicht erreichbar: ' + om.reason.message);
 
     const h = om.value.hourly;
     const omZeiten = h.time.map((s) => s * 1000);
-    const start = vollStunde(Date.now());
+    const start = testDatum ? omZeiten[0] : vollStunde(Date.now());
     const ende = start + C.prognoseTage * 24 * STUNDE;
     const zeiten = omZeiten.filter((t) => t >= start && t < ende);
     const om_ = (name) => aufRaster(zeiten, omZeiten, h[name] || []);
 
+    // Open-Meteo-Modell: Schnee = Niederschlag − Regen − Schauer (in mm Wasser)
+    const omModell = (m) => {
+      const rr = om_(`precipitation_${m}`), regen = om_(`rain_${m}`), sch = om_(`showers_${m}`);
+      return {
+        t: om_(`temperature_2m_${m}`), rf: om_(`relative_humidity_2m_${m}`), rr,
+        schnee: rr.map((v, i) => (v == null ? null : Math.max(0, v - (regen[i] || 0) - (sch[i] || 0)))),
+        sonne: om_(`sunshine_duration_${m}`),
+        tief: om_(`cloud_cover_low_${m}`), mittel: om_(`cloud_cover_mid_${m}`), hoch: om_(`cloud_cover_high_${m}`),
+      };
+    };
+
     const daten = {
       geholt: Date.now(),
+      testDatum,
       zeiten,
       istTag: om_('is_day_ecmwf_ifs').map((v, i) => v ?? om_('is_day_icon_d2')[i]),
-      icon: {
-        t: om_('temperature_2m_icon_d2'), rr: om_('precipitation_icon_d2'),
-        sonne: om_('sunshine_duration_icon_d2'),
-        tief: om_('cloud_cover_low_icon_d2'), mittel: om_('cloud_cover_mid_icon_d2'), hoch: om_('cloud_cover_high_icon_d2'),
-      },
-      ecmwf: {
-        t: om_('temperature_2m_ecmwf_ifs'), rr: om_('precipitation_ecmwf_ifs'),
-        sonne: om_('sunshine_duration_ecmwf_ifs'),
-        tief: om_('cloud_cover_low_ecmwf_ifs'), mittel: om_('cloud_cover_mid_ecmwf_ifs'), hoch: om_('cloud_cover_high_ecmwf_ifs'),
-      },
+      icon: omModell('icon_d2'),
+      ecmwf: omModell('ecmwf_ifs'),
       arome: null, claef: null, fehler: [],
     };
 
-    if (arome.status === 'fulfilled') {
+    if (testDatum) {
+      const a = omModell('geosphere_arome_austria');
+      if (a.t.some((v) => v != null)) daten.arome = { referenz: null, ...a };
+      else daten.fehler.push('AROME für diesen Zeitraum nicht verfügbar');
+    } else if (arome.status === 'fulfilled') {
       const a = arome.value;
+      const r = (k) => aufRaster(zeiten, a.zeiten, a[k]);
       daten.arome = {
         referenz: a.referenz,
-        t: aufRaster(zeiten, a.zeiten, a['2t']),
+        t: r('2t'), rf: r('2r'),
         rr: aufRaster(zeiten, a.zeiten, stundenwerte(a.tp)),
-        sonne: aufRaster(zeiten, a.zeiten, a.sund),
-        wolken: aufRaster(zeiten, a.zeiten, a.tcc),
+        schnee: aufRaster(zeiten, a.zeiten, stundenwerte(a.sf)),
+        sonne: r('sund'), wolken: r('tcc'),
       };
     } else daten.fehler.push('AROME (GeoSphere) nicht verfügbar: ' + arome.reason.message);
 
@@ -143,8 +163,8 @@ HZ.api = (() => {
       const c = claef.value;
       daten.claef = { referenz: c.referenz };
       for (const k of ['2t_p10', '2t_p50', '2t_p90', 'sund_p50']) daten.claef[k] = aufRaster(zeiten, c.zeiten, c[k]);
-      for (const k of ['tp_p10', 'tp_p50', 'tp_p90']) daten.claef[k] = aufRaster(zeiten, c.zeiten, stundenwerte(c[k]));
-    } else daten.fehler.push('C-LAEF (GeoSphere) nicht verfügbar: ' + claef.reason.message);
+      for (const k of ['tp_p10', 'tp_p50', 'tp_p90', 'sf_p50']) daten.claef[k] = aufRaster(zeiten, c.zeiten, stundenwerte(c[k]));
+    } else if (!testDatum) daten.fehler.push('C-LAEF (GeoSphere) nicht verfügbar: ' + claef.reason.message);
 
     try { sessionStorage.setItem(key, JSON.stringify(daten)); } catch (e) { /* voll */ }
     return daten;

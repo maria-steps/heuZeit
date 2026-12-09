@@ -43,6 +43,7 @@
     $('#ort').value = t.name;
     try { localStorage.setItem('hz:ort', JSON.stringify(t)); } catch (e) { /* egal */ }
   }
+  $('#testdatum').addEventListener('change', () => gewaehlt && los());
   $('#ort').addEventListener('input', () => { gewaehlt = null; liste.hidden = true; });
 
   $('#btn-gps').addEventListener('click', () => {
@@ -94,8 +95,13 @@
     if (!gewaehlt) return;
     status('Wetterdaten werden geladen …');
     try {
-      letzteDaten = await HZ.api.holePrognose(gewaehlt.lat, gewaehlt.lon);
-      status(letzteDaten.fehler.length ? letzteDaten.fehler.join(' · ') : '', letzteDaten.fehler.length ? 'warnung' : 'info');
+      const testDatum = $('#testdatum').value || null;
+      letzteDaten = await HZ.api.holePrognose(gewaehlt.lat, gewaehlt.lon, testDatum);
+      if (testDatum) {
+        status(`Testmodus: archivierte Vorhersage ab ${new Date(testDatum).toLocaleDateString('de-AT')}. ${letzteDaten.fehler.join(' · ')}`, 'test');
+      } else {
+        status(letzteDaten.fehler.length ? letzteDaten.fehler.join(' · ') : '', letzteDaten.fehler.length ? 'warnung' : 'info');
+      }
       auswerten();
     } catch (e) {
       status(`Wetterdaten konnten nicht geladen werden: ${e.message}`, 'fehler');
@@ -139,7 +145,7 @@
       f.appendChild(ul);
     } else {
       const reicht = d.zeiten.length - Math.max(0, d.zeiten.findIndex((t) => start < 0 || teile(t).stunde === start)) >= stunden;
-      p.innerHTML = `<span class="ampel rot"></span> <strong>Kein passendes Fenster</strong> mit ${dauerText} Trockenheit ${startText} in den nächsten ${HZ.config.prognoseTage} Tagen.`
+      p.innerHTML = `<span class="ampel rot"></span> <strong>Kein passendes Fenster</strong> mit ${dauerText} Trockenheit ${startText} in ${d.testDatum ? 'den' : 'den nächsten'} ${HZ.config.prognoseTage} Tagen.`
         + (reicht ? '' : ' Die gewünschte Dauer ist länger als der Prognosezeitraum.');
       f.appendChild(p);
     }
@@ -147,7 +153,8 @@
     HZ.meteogramm.zeichne($('#meteogramm'), d, r, bereiche, $('#tooltip'));
 
     const ref = (s) => (s ? zeitLabel(Date.parse(s)) : '–');
-    $('#modellstand').textContent = `Modelllauf AROME: ${ref(d.arome && d.arome.referenz)} · C-LAEF: ${ref(d.claef && d.claef.referenz)} · `
+    if (d.testDatum) $('#modellstand').textContent = 'Testmodus: Daten aus der Historical-Forecast-API von Open-Meteo';
+    else $('#modellstand').textContent = `Modelllauf AROME: ${ref(d.arome && d.arome.referenz)} · C-LAEF: ${ref(d.claef && d.claef.referenz)} · `
       + `abgerufen ${new Date(d.geholt).toLocaleString('de-AT', { timeZone: HZ.config.zeitzone, dateStyle: 'short', timeStyle: 'short' })}`;
   }
 

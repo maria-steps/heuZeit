@@ -13,7 +13,7 @@ HZ.heu = (() => {
     const A = d.arome, I = d.icon, E = d.ecmwf, L = d.claef;
     const g = (m, k, i) => (m && m[k] ? m[k][i] : null);
     const r = {
-      quelle: [], t: [], rr: [], tMin: [], tMax: [], rrMin: [], rrMax: [],
+      quelle: [], t: [], rr: [], schnee: [], rf: [], tMin: [], tMax: [], rrMin: [], rrMax: [],
       sonne: [], hoch: [], mittel: [], tief: [], trocken: [],
     };
     for (let i = 0; i < n; i++) {
@@ -22,6 +22,8 @@ HZ.heu = (() => {
       r.quelle.push(quelle);
       r.t.push(g(H, 't', i));
       r.rr.push(g(H, 'rr', i));
+      r.schnee.push(g(H, 'schnee', i));
+      r.rf.push(g(H, 'rf', i) ?? g(E, 'rf', i) ?? g(I, 'rf', i));
 
       // Temperatur-Spannbreite aus den übrigen Modellen
       const tAndere = da(

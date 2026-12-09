@@ -50,6 +50,12 @@
           </div>
         </div>
 
+        <details class="testmodus">
+          <summary>Testmodus: vergangene Vorhersage ansehen</summary>
+          <p class="klein">Zeigt archivierte Vorhersagen ab dem gewählten Tag (z. B. aus dem Sommer). Verfügbar sind AROME, ICON-D2 und ECMWF, C-LAEF leider nicht. Feld leeren für die aktuelle Prognose.</p>
+          <input id="testdatum" type="date" min="2024-01-01">
+        </details>
+
         <button type="submit" class="primary">Prognose anzeigen</button>
       </form>
 
@@ -66,9 +72,11 @@
           <div id="tooltip" class="tooltip" hidden></div>
           <ul class="legende">
             <li><i class="lg lg-arome"></i>Temperatur AROME (Hauptmodell)</li>
+            <li><i class="lg lg-rf"></i>relative Luftfeuchte (rechte Achse)</li>
             <li><i class="lg lg-fallback"></i>Temperatur ECMWF (nach Ende von AROME)</li>
             <li><i class="lg lg-tband"></i>Spannbreite übrige Modelle</li>
-            <li><i class="lg lg-rain"></i>Niederschlag Hauptmodell</li>
+            <li><i class="lg lg-rain"></i>Regen Hauptmodell</li>
+            <li><i class="lg lg-schnee"></i>Schnee Hauptmodell</li>
             <li><i class="lg lg-rband"></i>Niederschlag Spannbreite aller Modelle</li>
             <li><i class="lg lg-wolke"></i>Wolken (hoch / mittel / tief)</li>
             <li><i class="lg lg-sonne"></i>Sonnenschein</li>
@@ -99,16 +107,20 @@
         <h2>So liest du das Meteogramm</h2>
         <ul>
           <li><strong>Zeitachse:</strong> von jetzt bis 5 Tage voraus, in österreichischer Zeit. Senkrechte Linien trennen die Tage.</li>
-          <li><strong>Wolken (oberer Streifen):</strong> drei Zeilen für hohe, mittlere und tiefe Wolken. Je dunkler das Grau, desto stärker ist der Himmel in dieser Höhe bedeckt. Tiefe Wolken: bis ca. 2 km, mittlere: ca. 2–6 km, hohe: darüber.</li>
-          <li><strong>Sonnenschein (gelber Hintergrund):</strong> je kräftiger das Gelb, desto mehr Sonne kommt in dieser Stunde durch. Blasses Gelb heißt: Tag, aber kaum Sonne wegen Wolken. Grau-blau ist Nacht.</li>
+          <li><strong>Temperatur und Luftfeuchte (oben)</strong>: siehe unten. Die grüne dünne Linie ist die relative Luftfeuchte in 2 m Höhe (rechte Achse, 0–100 %). Nachtstunden sind leicht grau hinterlegt.</li>
+          <li><strong>Wolken (mittlerer Streifen):</strong> drei Zeilen für hohe, mittlere und tiefe Wolken. Je dunkler das Grau, desto stärker ist der Himmel in dieser Höhe bedeckt. Tiefe Wolken: bis ca. 2 km, mittlere: ca. 2–6 km, hohe: darüber.</li>
+          <li><strong>Sonnenschein (gelber Hintergrund hinter Wolken und Niederschlag):</strong> je kräftiger das Gelb, desto mehr Sonne kommt in dieser Stunde durch. Blasses Gelb heißt: Tag, aber kaum Sonne wegen Wolken. Grau-blau ist Nacht.</li>
           <li><strong>Temperatur (rote Linie):</strong> Temperatur in 2 m Höhe laut AROME. Nach dem Ende von AROME wird die Linie gestrichelt mit ECMWF weitergeführt. Der hellrote Bereich zeigt, wie weit die anderen Modelle auseinanderliegen. Ein breites Band heißt: die Prognose ist unsicher.</li>
-          <li><strong>Niederschlag (Balken unten):</strong> dunkelblau ist der Niederschlag pro Stunde laut Hauptmodell, hellblau zeigt die Spannbreite aller Modelle (vom kleinsten bis zum größten Wert). Hellblau ohne dunkelblau heißt: das Hauptmodell rechnet trocken, aber mindestens ein anderes Modell zeigt Regen.</li>
+          <li><strong>Niederschlag (Balken unten):</strong> dunkelblau ist Regen, lila ist Schnee (als Wassermenge in mm) pro Stunde laut Hauptmodell. Hellblau zeigt die Spannbreite aller Modelle (vom kleinsten bis zum größten Wert). Bei überwiegend Schnee ist die Spannbreite hell-lila. Hellblau ohne dunkelblau heißt: das Hauptmodell rechnet trocken, aber mindestens ein anderes Modell zeigt Regen.</li>
           <li><strong>Grün schraffiert:</strong> mögliches Heuernte-Fenster.</li>
         </ul>
 
         <h2>Wann gilt eine Stunde als trocken?</h2>
         <p>Eine Stunde zählt als trocken, wenn das Hauptmodell weniger als <strong>0,1 mm</strong> Niederschlag rechnet <em>und</em> kein anderes Modell (ICON-D2, ECMWF, C-LAEF-Median) mehr als <strong>0,5 mm</strong> zeigt. Ein Heuernte-Fenster beginnt zur gewählten Uhrzeit (bei „beliebig“ zu jeder vollen Stunde) und muss über die ganze gewählte Dauer durchgehend trocken sein.</p>
         <p>Die Bewertung ist ein Hilfsmittel und ersetzt nicht den eigenen Blick auf Himmel, Wiese und Wetterbericht. Luftfeuchte, Tau, Wind, Gewitterrisiko und Regen windaufwärts werden in einer späteren Version berücksichtigt.</p>
+
+        <h2>Testmodus</h2>
+        <p>Im Testmodus zeigt heuZeit archivierte Vorhersagen ab einem gewählten Tag, z. B. aus dem Sommer. Diese Daten kommen von der Historical-Forecast-API von Open-Meteo. Sie setzen sich aus den jeweils frischesten Modellläufen zusammen und sind daher etwas treffsicherer als eine echte Vorhersage über mehrere Tage. C-LAEF ist dort nicht verfügbar.</p>
 
         <h2>Datenquellen</h2>
         <ul>

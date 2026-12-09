@@ -3,18 +3,18 @@ HZ.meteogramm = (() => {
   const { teile, tagLabel, zeitLabel } = HZ.zeit;
   const NS = 'http://www.w3.org/2000/svg';
   const PX = 8; // Pixel pro Stunde
-  const L = 44, R = 14;
+  const L = 44, R = 40;
   const Y = {
     tage: 0, tageH: 24,
-    wolken: 28, wolkenH: 60,
-    temp: 96, tempH: 170,
-    rr: 282, rrH: 100,
-    achse: 386, gesamt: 404,
+    temp: 28, tempH: 170,
+    wolken: 206, wolkenH: 60,
+    rr: 270, rrH: 100,
+    achse: 374, gesamt: 392,
   };
   const FARBE = {
     nacht: '#e8ecf3', tag: '#fff9db', sonne: '#ffd43b',
     wolke: '#5f6670', temp: '#d6336c', tBand: '#f6c4d4',
-    rr: '#1c7ed6', rrBand: '#a5d8ff', fenster: '#2f9e44', gitter: '#dee2e6', text: '#495057',
+    rr: '#1c7ed6', rrBand: '#a5d8ff', schnee: '#9c36b5', schneeBand: '#e5dbff', rf: '#0ca678', tempNacht: '#f1f3f7', fenster: '#2f9e44', gitter: '#dee2e6', text: '#495057',
   };
 
   function el(name, attrs = {}, eltern) {
@@ -69,17 +69,16 @@ HZ.meteogramm = (() => {
     el('rect', { width: 8, height: 8, fill: FARBE.fenster, 'fill-opacity': 0.08 }, pat);
     el('line', { x1: 0, y1: 0, x2: 0, y2: 8, stroke: FARBE.fenster, 'stroke-width': 3, 'stroke-opacity': 0.4 }, pat);
 
-    // --- Hintergrund: Nacht / Tag / Sonne (hinter Wolken und Temperatur)
+    // --- Hintergrund: Sonne / Tag / Nacht hinter Wolken und Niederschlag, Temperatur nur leicht Tag/Nacht
     const hg = el('g', {}, svg);
+    const sonneY = Y.wolken, sonneH = Y.rr + Y.rrH - Y.wolken;
     for (let i = 0; i < n; i++) {
       const tag = daten.istTag[i] === 1;
       const s = r.sonne[i] || 0;
       const attrs = { x: spalte(i), width: PX + 0.3 };
-      for (const [y0, h] of [[Y.wolken, Y.wolkenH], [Y.temp, Y.tempH]]) {
-        el('rect', { ...attrs, y: y0, height: h, fill: tag ? FARBE.tag : FARBE.nacht }, hg);
-        if (tag && s > 0.02) el('rect', { ...attrs, y: y0, height: h, fill: FARBE.sonne, 'fill-opacity': (0.15 + 0.75 * s).toFixed(2) }, hg);
-      }
-      el('rect', { ...attrs, y: Y.rr, height: Y.rrH, fill: '#fff' }, hg);
+      el('rect', { ...attrs, y: Y.temp, height: Y.tempH, fill: tag ? '#fff' : FARBE.tempNacht }, hg);
+      el('rect', { ...attrs, y: sonneY, height: sonneH, fill: tag ? FARBE.tag : FARBE.nacht }, hg);
+      if (tag && s > 0.02) el('rect', { ...attrs, y: sonneY, height: sonneH, fill: FARBE.sonne, 'fill-opacity': (0.15 + 0.75 * s).toFixed(2) }, hg);
     }
 
     // --- Wolken in drei Höhen
@@ -112,7 +111,7 @@ HZ.meteogramm = (() => {
     for (let i = 0; i < n; i++) {
       const h = teile(daten.zeiten[i]).stunde;
       if (h % 6 === 0 && h !== 0) {
-        el('line', { x1: spalte(i), x2: spalte(i), y1: Y.wolken, y2: Y.rr + Y.rrH, stroke: FARBE.gitter, 'stroke-dasharray': '2,3' }, svg);
+        el('line', { x1: spalte(i), x2: spalte(i), y1: Y.temp, y2: Y.rr + Y.rrH, stroke: FARBE.gitter, 'stroke-dasharray': '2,3' }, svg);
         text(svg, spalte(i), Y.achse + 12, String(h).padStart(2, '0'), { 'text-anchor': 'middle', 'font-size': 9 });
       }
     }
@@ -137,28 +136,35 @@ HZ.meteogramm = (() => {
       el('line', { x1: L, x2: B - R, y1: yR(v), y2: yR(v), stroke: FARBE.gitter, 'stroke-width': 0.7 }, svg);
       text(svg, L - 4, yR(v) + 4, `${+v.toFixed(1)}`, { 'text-anchor': 'end' });
     }
-    text(svg, 4, Y.rr + 10, 'mm/h', { 'font-size': 9 });
+    text(svg, 4, Y.rr + 24, 'mm/h', { 'font-size': 9 });
     for (let i = 0; i < n; i++) {
       const lo = r.rrMin[i], hi = r.rrMax[i];
-      if (hi != null && hi >= 0.05) {
-        el('rect', { x: spalte(i) + 0.5, width: PX - 1, y: yR(hi), height: Math.max(1, yR(lo || 0) - yR(hi)), fill: FARBE.rrBand }, svg);
-      }
       const v = r.rr[i];
+      const sn = Math.min(v || 0, r.schnee[i] || 0);
+      const schneeAnteil = v > 0 ? sn / v : (r.t[i] != null && r.t[i] < 0.5 ? 1 : 0);
+      if (hi != null && hi >= 0.05) {
+        el('rect', { x: spalte(i) + 0.5, width: PX - 1, y: yR(hi), height: Math.max(1, yR(lo || 0) - yR(hi)), fill: schneeAnteil > 0.5 ? FARBE.schneeBand : FARBE.rrBand }, svg);
+      }
       if (v != null && v >= 0.05) {
-        el('rect', {
-          x: spalte(i) + 1.5, width: PX - 3, y: yR(v), height: yR(0) - yR(v),
-          fill: FARBE.rr, 'fill-opacity': r.quelle[i] === 'arome' ? 1 : 0.55,
-        }, svg);
+        const op = r.quelle[i] === 'arome' ? 1 : 0.55;
+        const regen = v - sn;
+        if (regen > 0.005) el('rect', { x: spalte(i) + 1.5, width: PX - 3, y: yR(regen), height: yR(0) - yR(regen), fill: FARBE.rr, 'fill-opacity': op }, svg);
+        if (sn > 0.005) el('rect', { x: spalte(i) + 1.5, width: PX - 3, y: yR(v), height: yR(regen) - yR(v), fill: FARBE.schnee, 'fill-opacity': op }, svg);
       }
     }
 
     // --- Heuernte-Fenster (über alle Bereiche)
     for (const b of bereiche) {
       el('rect', {
-        x: spalte(b.i0), width: (b.i1 - b.i0) * PX, y: Y.wolken, height: Y.rr + Y.rrH - Y.wolken,
+        x: spalte(b.i0), width: (b.i1 - b.i0) * PX, y: Y.temp, height: Y.rr + Y.rrH - Y.temp,
         fill: 'url(#schraffur)', stroke: FARBE.fenster, 'stroke-width': 1.5, rx: 2,
       }, svg);
     }
+
+    // --- relative Luftfeuchte (rechte Achse, 0–100 %)
+    const yF = (v) => Y.temp + Y.tempH - (v / 100) * Y.tempH;
+    for (const v of [0, 50, 100]) text(svg, B - R + 4, yF(v) + 4, `${v}%`, { fill: FARBE.rf, 'font-size': 10 });
+    el('path', { d: linienPfad(r.rf, x, yF), fill: 'none', stroke: FARBE.rf, 'stroke-width': 1.4, 'stroke-opacity': 0.9 }, svg);
 
     // --- Temperaturlinie obenauf
     el('path', { d: linienPfad(r.t, x, yT, (i) => r.quelle[i] === 'arome'), fill: 'none', stroke: FARBE.temp, 'stroke-width': 2.4, 'stroke-linejoin': 'round' }, svg);
@@ -167,7 +173,7 @@ HZ.meteogramm = (() => {
     // Übergang AROME -> Ersatzmodell markieren
     const ende = r.quelle.findIndex((q, i) => i > 0 && q !== 'arome' && r.quelle[i - 1] === 'arome');
     if (ende > 0) {
-      el('line', { x1: x(ende), x2: x(ende), y1: Y.wolken, y2: Y.rr + Y.rrH, stroke: '#212529', 'stroke-dasharray': '1,3' }, svg);
+      el('line', { x1: x(ende), x2: x(ende), y1: Y.temp, y2: Y.rr + Y.rrH, stroke: '#212529', 'stroke-dasharray': '1,3' }, svg);
       text(svg, x(ende) + 4, Y.temp + 12, `ab hier ${r.quelle[ende] === 'icon' ? 'ICON-D2' : 'ECMWF'}`, { 'font-size': 10 });
     }
 
@@ -177,7 +183,7 @@ HZ.meteogramm = (() => {
     }
 
     // --- Tooltip
-    const cursor = el('line', { y1: Y.wolken, y2: Y.rr + Y.rrH, stroke: '#212529', 'stroke-width': 1, visibility: 'hidden' }, svg);
+    const cursor = el('line', { y1: Y.temp, y2: Y.rr + Y.rrH, stroke: '#212529', 'stroke-width': 1, visibility: 'hidden' }, svg);
     const fang = el('rect', { x: L, y: 0, width: n * PX, height: Y.gesamt, fill: 'transparent' }, svg);
     const f1 = (v, e = '') => (v == null ? '–' : `${(+v).toFixed(1).replace('.', ',')}${e}`);
     const zeige = (ev) => {
@@ -189,7 +195,8 @@ HZ.meteogramm = (() => {
       const quelle = { arome: 'AROME', icon: 'ICON-D2', ecmwf: 'ECMWF' }[r.quelle[i]];
       tooltipEl.innerHTML = `<strong>${zeitLabel(daten.zeiten[i])}</strong><br>`
         + `Temperatur: ${f1(r.t[i], ' °C')} <span class="klein">(${f1(r.tMin[i])} bis ${f1(r.tMax[i])})</span><br>`
-        + `Niederschlag: ${f1(r.rr[i], ' mm')} <span class="klein">(${f1(r.rrMin[i])} bis ${f1(r.rrMax[i])})</span><br>`
+        + `Luftfeuchte: ${r.rf[i] == null ? '–' : Math.round(r.rf[i]) + ' %'}<br>`
+        + `Niederschlag: ${f1(r.rr[i], ' mm')}${r.schnee[i] > 0.05 ? `, davon Schnee ${f1(r.schnee[i], ' mm')}` : ''} <span class="klein">(${f1(r.rrMin[i])} bis ${f1(r.rrMax[i])})</span><br>`
         + `Sonne: ${r.sonne[i] == null ? '–' : Math.round(r.sonne[i] * 60) + ' min'}<br>`
         + `Wolken h/m/t: ${[r.hoch[i], r.mittel[i], r.tief[i]].map((v) => (v == null ? '–' : Math.round(v))).join(' / ')} %<br>`
         + `<span class="klein">Hauptmodell: ${quelle} · ${r.trocken[i] ? 'trocken' : 'nicht trocken'}</span>`;

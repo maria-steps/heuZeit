@@ -16,6 +16,7 @@ HZ.config = {
 
   api: {
     openMeteo: 'https://api.open-meteo.com/v1/forecast',
+    openMeteoArchiv: 'https://historical-forecast-api.open-meteo.com/v1/forecast',
     geocoding: 'https://geocoding-api.open-meteo.com/v1/search',
     nominatim: 'https://nominatim.openstreetmap.org/search',
     geosphere: 'https://dataset.api.hub.geosphere.at/v1/timeseries/forecast',
