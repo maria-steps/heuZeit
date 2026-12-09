@@ -9,6 +9,8 @@ HZ.stationen = (() => {
   let meta = null;       // Promise der Stationsliste
   let fuerOrt = null;    // Schlüssel des Orts, für den die Auswahl gilt
   let anfrage = 0;       // nur die jüngste Anfrage zeichnen
+  let aktuell = null;    // gewählte Station
+  let geladen = 0;       // Zeitpunkt der letzten Abfrage (nach 10 min neu laden)
 
   const ladeMeta = () => meta || (meta = fetch(`${API}/metadata`).then((r) => {
     if (!r.ok) throw new Error(`GeoSphere HTTP ${r.status}`);
@@ -34,7 +36,10 @@ HZ.stationen = (() => {
       return;
     }
     const schluessel = `${ort.lat},${ort.lon}`;
-    if (fuerOrt === schluessel) return;
+    if (fuerOrt === schluessel) {
+      if (Date.now() - geladen > 10 * 60e3 && aktuell) lade(aktuell).catch(fehler);
+      return;
+    }
     fuerOrt = schluessel;
     status.hidden = false; status.textContent = 'Stationen werden gesucht …';
     try {
@@ -59,6 +64,7 @@ HZ.stationen = (() => {
   async function lade(st) {
     const status = $('#stationen-status');
     const nr = ++anfrage;
+    aktuell = st; geladen = Date.now();
     status.hidden = false; status.textContent = `Messwerte von ${name(st)} werden geladen …`;
     const ende = Date.now();
     const start = Math.floor((ende - 24 * STUNDE) / STUNDE) * STUNDE;

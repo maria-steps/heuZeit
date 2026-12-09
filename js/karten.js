@@ -24,9 +24,16 @@ HZ.karten = (() => {
     return k;
   }
 
+  // Ortsmarker; wird beim Öffnen eines Reiters auf den aktuell gewählten Ort gesetzt
+  const markerKarten = [];
   function ortMarker(k) {
+    markerKarten.push(k);
+    setzeMarker(k);
+  }
+  function setzeMarker(k) {
+    if (k._hzMarker) { k.removeLayer(k._hzMarker); k._hzMarker = null; }
     const ort = HZ.app && HZ.app.ort();
-    if (ort) L.circleMarker([ort.lat, ort.lon], { radius: 5, color: '#d6336c', weight: 2, fillOpacity: 0.9 }).addTo(k).bindTooltip(ort.name);
+    if (ort) k._hzMarker = L.circleMarker([ort.lat, ort.lon], { radius: 5, color: '#d6336c', weight: 2, fillOpacity: 0.9 }).addTo(k).bindTooltip(ort.name);
   }
 
   // ---------- Zeitleiste mit Abspielknopf ----------
@@ -361,6 +368,7 @@ HZ.karten = (() => {
   const angelegt = {};
   function zeige(tab) {
     try {
+      markerKarten.forEach(setzeMarker);
       if (tab === 'wetterkarten') {
         if (!angelegt.wetter) {
           angelegt.wetter = [satellit(), radar()];

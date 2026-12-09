@@ -61,7 +61,7 @@ button { font: inherit; cursor: pointer; }
 .chart-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .meteogramm { display: block; font-family: inherit; touch-action: pan-x; }
 .tooltip {
-  position: absolute; z-index: 5; width: 240px; pointer-events: none;
+  position: absolute; z-index: 5; width: min(240px, calc(100% - 8px)); pointer-events: none;
   background: rgba(33,37,41,.92); color: #fff; padding: 8px 10px; border-radius: 8px; font-size: .82rem; line-height: 1.4;
 }
 .tooltip .klein { color: #ced4da; }
@@ -101,13 +101,15 @@ button { font: inherit; cursor: pointer; }
 
 .tabs { flex-wrap: wrap; }
 .karte { height: 420px; border-radius: 8px; border: 1px solid var(--rand); background: #dfe3e8; }
-.karten-raster { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.karten-raster { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.karten-raster > * { min-width: 0; }
 .karten-raster .card { margin-bottom: 0; }
-@media (max-width: 900px) { .karten-raster { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .karten-raster { grid-template-columns: minmax(0, 1fr); } }
 .zeitleiste { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
 .zeitleiste input { flex: 1; }
 .zeitleiste .play { border: 1px solid #ced4da; background: #fff; border-radius: 6px; width: 38px; height: 32px; }
 .zeitlabel { font-size: .9rem; font-variant-numeric: tabular-nums; min-width: 12em; }
+@media (max-width: 600px) { .zeitleiste { flex-wrap: wrap; } .zeitlabel { min-width: 0; flex-basis: 100%; } }
 .farblegende { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 8px; font-size: .8rem; align-items: center; }
 .farblegende i { display: inline-block; width: 16px; height: 10px; margin-right: 3px; border-radius: 2px; }
 .doppelregler { position: relative; height: 28px; margin-top: 10px; }

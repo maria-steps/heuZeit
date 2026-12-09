@@ -202,9 +202,11 @@ HZ.meteogramm = (() => {
         + `<span class="klein">Hauptmodell: ${quelle} · ${r.trocken[i] ? 'trocken' : 'nicht trocken'}</span>`;
       tooltipEl.hidden = false;
       const wrap = tooltipEl.parentElement.getBoundingClientRect();
+      const tw = tooltipEl.offsetWidth;
       let left = ev.clientX - wrap.left + 14;
-      if (left + 240 > wrap.width) left = ev.clientX - wrap.left - 254;
-      tooltipEl.style.left = `${Math.max(0, left)}px`;
+      if (left + tw > wrap.width) left = ev.clientX - wrap.left - tw - 14;
+      // nie über den Kartenrand hinaus (sonst wird die Seite am Handy seitlich verschiebbar)
+      tooltipEl.style.left = `${Math.max(0, Math.min(left, wrap.width - tw))}px`;
       tooltipEl.style.top = `${ev.clientY - wrap.top + 10}px`;
     };
     fang.addEventListener('pointermove', zeige);
