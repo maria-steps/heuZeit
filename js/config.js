@@ -43,6 +43,8 @@ HZ.config = {
     geocoding: 'https://geocoding-api.open-meteo.com/v1/search',
     nominatim: 'https://nominatim.openstreetmap.org/search',
     geosphere: 'https://dataset.api.hub.geosphere.at/v1/timeseries/forecast',
+    geosphereAnalyse: 'https://dataset.api.hub.geosphere.at/v1/timeseries/historical',
+    incaDataset: 'inca-v1-1h-1km',     // Analyse aus Radar + Stationen, für den Vorregen
     aromeDataset: 'nwp-v2-1h-1km',
     claefDataset: 'ensemble-v2-1h-1km',
     nowcastDataset: 'nowcast-v1-15min-1km',

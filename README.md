@@ -23,6 +23,7 @@ Webapp zur Wetterprognose für die Heuernte in Österreich. Statische Seite (HTM
 | ICON-D2 | Open-Meteo | `models=icon_d2` |
 | ECMWF IFS HRES | Open-Meteo | `models=ecmwf_ifs` |
 | INCA-Nowcast (15 min, 3 h) | GeoSphere Data Hub | `nowcast-v1-15min-1km` |
+| INCA-Analyse (1 h, Vorregen) | GeoSphere Data Hub | `inca-v1-1h-1km` |
 | Stationsmesswerte (10 min) | GeoSphere Data Hub | `station/historical/tawes-v1-10min` |
 
 Karten: EUMETSAT WMS (Satellit), RainViewer (Radar, nicht-kommerziell), Blitzortung.org (eingebettete Karte), OpenStreetMap.

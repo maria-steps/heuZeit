@@ -232,7 +232,7 @@ HZ.trocknung = (() => {
     const ort = HZ.app.ort();
     $('#trocknung-ort').textContent = ort ? `${ort.name}${ort.zusatz ? ' · ' + ort.zusatz : ''}` : '';
     $('#trocknung-vorregen').textContent = d.vorregen24 == null ? ''
-      : `Niederschlag der letzten 24 Stunden vor Prognosebeginn: ${f1(d.vorregen24)} mm (ICON-D2/ECMWF).`;
+      : `Niederschlag der letzten 24 Stunden vor Prognosebeginn: ${f1(d.vorregen24)} mm (${d.vorregenQuelle || 'ICON-D2/ECMWF'}).`;
 
     const kand = maehStunden(d, r).map((k) => ({ k, b: bewerte(d, r, k, v, e) }));
     if (!kand.length) { box.textContent = 'Keine Mähzeitpunkte im Prognosezeitraum.'; return; }

@@ -109,10 +109,22 @@ HZ.api = (() => {
     return out;
   }
 
+  // INCA-Analyse (Radar + Stationen): stündlicher Niederschlag der 24 h vor Prognosebeginn
+  async function holeIncaVorregen(lat, lon, start) {
+    const iso = (t) => new Date(t).toISOString().slice(0, 16);
+    const u = `${C.api.geosphereAnalyse}/${C.api.incaDataset}?lat_lon=${lat.toFixed(4)},${lon.toFixed(4)}`
+      + `&parameters=RR&start=${iso(start - 25 * STUNDE)}&end=${iso(start)}&output_format=geojson`;
+    const d = await holeJson(u);
+    const werte = d.features[0].properties.parameters.RR.data;
+    const m = new Map();
+    d.timestamps.forEach((s, i) => { if (werte[i] != null) m.set(Date.parse(s), werte[i]); });
+    return m;
+  }
+
   // ---------- alles zusammen ----------
   // testDatum (JJJJ-MM-TT): statt aktueller Prognose archivierte Vorhersagen ab diesem Tag
   async function holePrognose(lat, lon, testDatum = null) {
-    const key = `hz2:${lat.toFixed(3)},${lon.toFixed(3)},${testDatum || 'live'}`;
+    const key = `hz3:${lat.toFixed(3)},${lon.toFixed(3)},${testDatum || 'live'}`;
     try {
       const c = JSON.parse(sessionStorage.getItem(key) || 'null');
       if (c && Date.now() - c.geholt < C.cacheMinuten * 60e3) return c;
@@ -120,16 +132,17 @@ HZ.api = (() => {
 
     const leer = Promise.reject(new Error('im Testmodus nicht verfügbar'));
     leer.catch(() => {});
-    const [om, arome, claef] = await Promise.allSettled([
+    const start = testDatum ? Date.parse(testDatum) : vollStunde(Date.now());
+    const [om, arome, claef, inca] = await Promise.allSettled([
       holeOpenMeteo(lat, lon, testDatum),
       testDatum ? leer : holeGeosphere(C.api.aromeDataset, ['2t', '2r', 'tp', 'sf', 'sund', 'tcc', 'cape', '10fg'], lat, lon),
       testDatum ? leer : holeGeosphere(C.api.claefDataset, ['2t_p10', '2t_p50', '2t_p90', 'tp_p10', 'tp_p50', 'tp_p90', 'sf_p50', 'sund_p50'], lat, lon),
+      holeIncaVorregen(lat, lon, start),
     ]);
     if (om.status !== 'fulfilled') throw new Error('Open-Meteo nicht erreichbar: ' + om.reason.message);
 
     const h = om.value.hourly;
     const omZeiten = h.time.map((s) => s * 1000);
-    const start = testDatum ? Date.parse(testDatum) : vollStunde(Date.now());
     const ende = start + C.prognoseTage * 24 * STUNDE;
     const zeiten = omZeiten.filter((t) => t >= start && t < ende);
     const om_ = (name) => aufRaster(zeiten, omZeiten, h[name] || []);
@@ -147,22 +160,27 @@ HZ.api = (() => {
       };
     };
 
-    // Vorregen: Niederschlagssumme der 24 Stunden vor Prognosebeginn (ICON-D2, sonst ECMWF)
-    const vorregen24 = (() => {
-      let summe = 0, gefunden = false;
-      omZeiten.forEach((t, i) => {
-        if (t < start - 24 * STUNDE || t >= start) return;
-        const v = (h.precipitation_icon_d2 || [])[i] ?? (h.precipitation_ecmwf_ifs || [])[i];
-        if (v != null) { summe += v; gefunden = true; }
-      });
-      return gefunden ? summe : null;
-    })();
+    // Vorregen: Niederschlagssumme der 24 Stunden vor Prognosebeginn.
+    // Zuerst INCA-Analyse (Radar + Stationen); fehlende Stunden aus ICON-D2, sonst ECMWF.
+    const incaWerte = inca.status === 'fulfilled' ? inca.value : new Map();
+    const omIdx = new Map(omZeiten.map((t, i) => [t, i]));
+    let vorregen24 = 0, ausInca = 0, ausModell = 0;
+    for (let t = start - 24 * STUNDE; t < start; t += STUNDE) {
+      if (incaWerte.has(t)) { vorregen24 += incaWerte.get(t); ausInca++; continue; }
+      const i = omIdx.get(t);
+      const v = i == null ? null : (h.precipitation_icon_d2 || [])[i] ?? (h.precipitation_ecmwf_ifs || [])[i];
+      if (v != null) { vorregen24 += v; ausModell++; }
+    }
+    if (!ausInca && !ausModell) vorregen24 = null;
+    const vorregenQuelle = ausInca === 24 ? 'INCA-Analyse'
+      : ausInca ? `INCA-Analyse, ${ausModell} h aus ICON-D2/ECMWF` : 'ICON-D2/ECMWF, INCA nicht verfügbar';
 
     const daten = {
       geholt: Date.now(),
       testDatum,
       zeiten,
       vorregen24,
+      vorregenQuelle,
       istTag: om_('is_day_ecmwf_ifs').map((v, i) => v ?? om_('is_day_icon_d2')[i]),
       icon: omModell('icon_d2'),
       ecmwf: omModell('ecmwf_ifs'),
