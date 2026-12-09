@@ -7,6 +7,14 @@ HZ.heu = (() => {
   const max = (a) => (a.length ? Math.max(...a) : null);
   const da = (...v) => v.filter((x) => x != null && !Number.isNaN(x));
 
+  // Taupunkt aus Temperatur und relativer Feuchte (Magnus-Formel)
+  function taupunkt(t, rf) {
+    if (t == null || rf == null || rf <= 0) return null;
+    const a = 17.62, b = 243.12;
+    const g = Math.log(Math.min(rf, 100) / 100) + (a * t) / (b + t);
+    return (b * g) / (a - g);
+  }
+
   // Hauptmodell je Stunde: AROME, danach ICON-D2 oder ECMWF als Ersatz
   function aufbereiten(d) {
     const n = d.zeiten.length;
@@ -15,6 +23,7 @@ HZ.heu = (() => {
     const r = {
       quelle: [], t: [], rr: [], schnee: [], rf: [], tMin: [], tMax: [], rrMin: [], rrMax: [],
       sonne: [], hoch: [], mittel: [], tief: [], trocken: [],
+      et0: [], td: [], cape: [], boeen: [], rrAndereMax: [],
     };
     for (let i = 0; i < n; i++) {
       const quelle = g(A, 't', i) != null ? 'arome' : g(I, 't', i) != null ? 'icon' : 'ecmwf';
@@ -55,6 +64,14 @@ HZ.heu = (() => {
       );
       r.trocken.push(haupt == null ? null
         : haupt < C.trockenHauptmodell && andere.every((x) => x <= C.trockenAndere));
+
+      // für die Heutrocknung: Verdunstung, Taupunkt, Gewitter, Böen, Regenrisiko
+      r.et0.push(g(I, 'et0', i) ?? g(E, 'et0', i));
+      r.td.push(taupunkt(r.t[i], r.rf[i]));
+      r.cape.push(g(H, 'cape', i) ?? g(I, 'cape', i) ?? g(E, 'cape', i));
+      r.boeen.push(g(H, 'boeen', i) ?? g(I, 'boeen', i) ?? g(E, 'boeen', i));
+      const risiko = da(...andere, g(L, 'tp_p90', i));
+      r.rrAndereMax.push(risiko.length ? Math.max(...risiko) : null);
     }
     return r;
   }

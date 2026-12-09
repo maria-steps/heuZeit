@@ -12,7 +12,7 @@
       x.setAttribute('aria-selected', x === b);
     });
     document.querySelectorAll('.tabpanel').forEach((p) => { p.hidden = p.id !== `tab-${b.dataset.tab}`; });
-    HZ.karten.zeige(b.dataset.tab);
+    if (b.dataset.tab !== 'trocknung') HZ.karten.zeige(b.dataset.tab);
   }));
 
   // ---------- Status ----------
@@ -153,6 +153,7 @@
     }
 
     HZ.meteogramm.zeichne($('#meteogramm'), d, r, bereiche, $('#tooltip'));
+    try { HZ.trocknung.aktualisiere(d, r); } catch (e) { console.error(e); }
     if (gewaehlt) wettertext(gewaehlt);
 
     const ref = (s) => (s ? zeitLabel(Date.parse(s)) : '–');

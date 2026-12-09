@@ -14,6 +14,29 @@ HZ.config = {
 
   cacheMinuten: 15,
 
+  // Heutrocknung (Tab „Trocknung“). Quellen und Begründung im Info-Tab.
+  // ziel: nötige Verdunstung ab dem Mähen in mm (DWD: 40 % Wasser = 9,5 mm, 20 % Wasser = 16,5 mm)
+  // rfMax: höchste Luftfeuchte beim Einfahren (DWD: über 57 % kann Gras nicht unter 20 % Wasser trocknen)
+  // feldStundenGut / feldStundenMax: ab wann die Feldliegezeit gelb bzw. rot wird
+  trocknung: {
+    verfahren: {
+      warm: { name: 'Warmbelüftung / Entfeuchter', ziel: 9.5, rfMax: 70, feldStundenGut: 36, feldStundenMax: 60 },
+      kalt: { name: 'Kaltbelüftung / Ballentrocknung', ziel: 12, rfMax: 65, feldStundenGut: 36, feldStundenMax: 60 },
+      boden: { name: 'Bodenheu (ohne Belüftung)', ziel: 16.5, rfMax: 57, feldStundenGut: 80, feldStundenMax: 120 },
+    },
+    maehenVon: 8, maehenBis: 11,     // frühestes / spätestes Mähen (österr. Zeit)
+    maehenTauAbstand: 3,             // Taupunktabstand in K, ab dem der Bestand abgetrocknet gilt
+    einfahrenVon: 10, einfahrenBis: 20, // Einfahren beginnt frühestens um 10 Uhr und ist spätestens um 20 Uhr fertig
+    regenIgnorieren: 0.5,            // Regenereignis darunter bremst kaum (DWD)
+    regenFaktor: 2,                  // Abzug = Faktor × Regenmenge
+    regenNeustart: 2.6,              // ab dieser Menge: Bilanz auf 12 % des Ziels zurück (DWD-Beispiel)
+    tauAbstand: 2, tauStunden: 3, tauAbzug: 0.3, // Taunacht: mind. 3 Nachtstunden mit Taupunktabstand ≤ 2 K
+    vorregenGrenze: 5, vorregenFaktor: 0.8,       // > 5 mm in 24 h vor dem Mähen: Mähtag trocknet 20 % langsamer
+    capeGelb: 500, capeRot: 1500,    // J/kg
+    boeenGelb: 50, boeenRot: 70,     // km/h
+    risikoAndere: 0.5,               // anderes Modell oder C-LAEF p90 über diesem Wert (mm/h): gelb
+  },
+
   api: {
     openMeteo: 'https://api.open-meteo.com/v1/forecast',
     openMeteoArchiv: 'https://historical-forecast-api.open-meteo.com/v1/forecast',

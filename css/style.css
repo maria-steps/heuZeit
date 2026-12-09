@@ -141,3 +141,21 @@ button { font: inherit; cursor: pointer; }
 #station-wahl { width: 100%; margin-bottom: 8px; }
 .stationen-grafik { overflow-x: auto; }
 .stationsgrafik { display: block; width: 100%; min-width: 560px; height: auto; font-family: inherit; }
+
+/* Tab Trocknung */
+.trocknung-zahlen { flex-wrap: wrap; gap: 16px; }
+.trocknung-zahlen input { width: 90px; }
+.ampel.gelb { background: #f59f00; }
+.ampel.grau { background: #adb5bd; }
+.ampel.info { background: #fff; border: 2px solid #74c0fc; width: 10px; height: 10px; }
+.kandidat { border-top: 1px solid var(--rand); padding: 12px 0 8px; }
+.kandidat .k-kopf { margin-bottom: 4px; }
+.k-ampeltext { font-size: .82rem; color: var(--grau); margin-left: 4px; }
+.kandidat.a-rot .k-kopf strong, .kandidat.a-grau .k-kopf strong { color: #6c757d; }
+.streifen { display: block; margin-top: 6px; }
+.gruende { list-style: none; margin: 6px 0 0; padding: 0; font-size: .88rem; }
+.gruende li { margin: 2px 0; }
+.lg-trocken { background: rgba(47,158,68,.35); border-top: 1px solid #2f9e44; }
+.lg-einfahren { background: #e9c46a; }
+.lg-puffer { background: repeating-linear-gradient(45deg, rgba(232,89,12,.5) 0 2px, transparent 2px 5px); outline: 1px solid #e8590c; }
+.lg-nacht { background: #e8ecf3; }

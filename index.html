@@ -13,6 +13,7 @@
     <h1 class="brand">heu<span>Zeit</span></h1>
     <nav class="tabs" role="tablist">
       <button class="tab active" role="tab" aria-selected="true" data-tab="prognose">heuZeit</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="trocknung">Trocknung</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="wetterkarten">Aktuelles Wetter</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="prognosekarten">Prognosekarten</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="info">Info</button>
@@ -91,6 +92,42 @@
           <h3>Wetterbericht <span id="wettertext-land"></span></h3>
           <p class="klein">Die Prognosetexte der GeoSphere Austria (Österreichs staatlicher Wetterdienst) dürfen ohne Genehmigung nicht in andere Seiten übernommen werden. Hier geht es direkt zum Text:</p>
           <p><a id="wettertext-link" href="https://www.geosphere.at/de" target="_blank" rel="noopener">Prognose der GeoSphere Austria öffnen</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-trocknung" class="tabpanel" role="tabpanel" hidden>
+      <div class="card form">
+        <div class="field">
+          <span class="label">Wie trocknest du dein Heu?</span>
+          <div id="trocknung-verfahren" class="chips" role="radiogroup"></div>
+        </div>
+        <div class="row trocknung-zahlen">
+          <div class="field">
+            <label for="trocknung-arbeit">Dauer des Einfahrens (Stunden)</label>
+            <input id="trocknung-arbeit" type="number" min="1" max="12" value="3">
+          </div>
+          <div class="field">
+            <label for="trocknung-puffer">Puffer danach für Modellfehler (Stunden)</label>
+            <input id="trocknung-puffer" type="number" min="0" max="24" value="3">
+          </div>
+        </div>
+        <p class="klein">Für jeden Tag wird ein Mähtermin am Vormittag angenommen (sobald der Tau abgetrocknet ist). heuZeit rechnet Stunde für Stunde, wie viel Wasser das Wetter aus dem Schnittgut holen kann, zieht Regen und Tau ab und sucht die erste Stunde, ab der eingefahren werden kann. Nach dem Einfahren muss es noch die Pufferzeit trocken bleiben.</p>
+      </div>
+      <div id="trocknung-leer" class="status">Bitte zuerst im Tab „heuZeit“ einen Ort wählen und die Prognose laden.</div>
+      <div id="trocknung-ergebnis" hidden>
+        <div class="card">
+          <h2 id="trocknung-ort"></h2>
+          <div id="trocknung-liste"></div>
+          <ul class="legende">
+            <li><i class="lg lg-trocken"></i>Trocknungsfortschritt (oben gestrichelt: Ziel erreicht)</li>
+            <li><i class="lg lg-einfahren"></i>Einfahren</li>
+            <li><i class="lg lg-puffer"></i>Puffer</li>
+            <li><i class="lg lg-rain"></i>Regen Hauptmodell</li>
+            <li><i class="lg lg-rband"></i>Regen in einem anderen Modell oder im Ensemble</li>
+            <li><i class="lg lg-nacht"></i>Nacht</li>
+          </ul>
+          <p id="trocknung-vorregen" class="klein"></p>
         </div>
       </div>
     </section>
@@ -204,6 +241,27 @@
         <p>Eine Stunde zählt als trocken, wenn das Hauptmodell weniger als <strong>0,1 mm</strong> Niederschlag rechnet <em>und</em> kein anderes Modell (ICON-D2, ECMWF, C-LAEF-Median) mehr als <strong>0,5 mm</strong> zeigt. Ein Heuernte-Fenster beginnt zur gewählten Uhrzeit (bei „beliebig“ zu jeder vollen Stunde) und muss über die ganze gewählte Dauer durchgehend trocken sein.</p>
         <p>Die Bewertung ist ein Hilfsmittel und ersetzt nicht den eigenen Blick auf Himmel, Wiese und Wetterbericht. Luftfeuchte, Tau, Wind, Gewitterrisiko und Regen windaufwärts werden in einer späteren Version berücksichtigt.</p>
 
+        <h2>Tab „Trocknung“: so wird gerechnet</h2>
+        <p>Statt nur trockene Stunden zu zählen, rechnet heuZeit eine <strong>Trocknungsbilanz</strong> wie das Heutrocknungsmodell des Deutschen Wetterdienstes: ab dem Mähen wird Stunde für Stunde die mögliche Verdunstung (Referenzverdunstung ET0 nach FAO, aus Sonne, Temperatur, Luftfeuchte und Wind; ICON-D2, danach ECMWF) aufsummiert.</p>
+        <table>
+          <thead><tr><th>Verfahren</th><th>nötige Verdunstung</th><th>Luftfeuchte beim Einfahren</th><th>übliche Feldliegezeit</th></tr></thead>
+          <tbody>
+            <tr><td>Warmbelüftung / Entfeuchter (ca. 60 % TM)</td><td>9,5 mm</td><td>höchstens 70 %</td><td>1–2 Tage</td></tr>
+            <tr><td>Kaltbelüftung / Ballen (ca. 65–75 % TM)</td><td>12 mm</td><td>höchstens 65 %</td><td>1–2 Tage</td></tr>
+            <tr><td>Bodenheu (ca. 80 % TM am Feld)</td><td>16,5 mm</td><td>höchstens 57 %</td><td>3–5 Tage</td></tr>
+          </tbody>
+        </table>
+        <ul>
+          <li><strong>Mähen:</strong> zwischen 8 und 11 Uhr, sobald der Taupunktabstand mindestens 3 °C beträgt (Tau abgetrocknet).</li>
+          <li><strong>Regen:</strong> ein Regenereignis unter 0,5 mm bremst kaum. Darüber wird die doppelte Regenmenge abgezogen; ab 2,6 mm oder 3 Stunden Regen beginnt die Trocknung fast von vorne (12 % des Ziels).</li>
+          <li><strong>Tau:</strong> eine Nacht mit mindestens 3 Stunden Taupunktabstand bis 2 °C gilt als Taunacht und kostet 0,3 mm.</li>
+          <li><strong>Vorregen:</strong> mehr als 5 mm in den 24 Stunden vor dem Mähen: der Mähtag trocknet 20 % langsamer.</li>
+          <li><strong>Einfahren:</strong> frühestens, wenn das Ziel erreicht ist, Beginn ab 10 Uhr und fertig bis 20 Uhr, und die Luftfeuchte unter dem Grenzwert liegt. Über ca. 57 % Luftfeuchte kann Gras nicht unter 20 % Wasser trocknen.</li>
+          <li><strong>Puffer:</strong> nach dem Einfahren muss es noch die eingestellte Zeit trocken bleiben, weil die Modelle bei der Uhrzeit von Regen oft einige Stunden danebenliegen.</li>
+          <li><strong>Ampel:</strong> Rot bei Regen über 0,5 mm auf dem Schnittgut, Regen während Einfahren oder Puffer, Gewittergefahr (CAPE über 1500 J/kg mit Regen in einem Modell), Sturmböen über 70 km/h oder sehr langer Feldliegezeit. Gelb bei wenig Regen, Regen nur in einem anderen Modell oder im Ensemble, Gewitterneigung (CAPE über 500 J/kg), Böen über 50 km/h, Taunächten oder viel Vorregen.</li>
+        </ul>
+        <p>Die Werte mit Quelle: DWD (Verdunstungssummen, Luftfeuchte-Gleichgewicht, Regen), Agroscope und KTBL (Trockenmasse, Feldliegezeit), Purdue und Rotz (Sonne, Bodenfeuchte). Abzüge für Regen und Tau sowie die Ampel-Grenzen sind abgeleitet und sollten an eigenen Ernten geprüft werden. Alle Werte stehen in <code>js/config.js</code>.</p>
+
         <h2>Testmodus</h2>
         <p>Im Testmodus zeigt heuZeit archivierte Vorhersagen ab einem gewählten Tag, z. B. aus dem Sommer. Diese Daten kommen von der Historical-Forecast-API von Open-Meteo. Sie setzen sich aus den jeweils frischesten Modellläufen zusammen und sind daher etwas treffsicherer als eine echte Vorhersage über mehrere Tage. C-LAEF ist dort nicht verfügbar.</p>
 
@@ -231,6 +289,7 @@
   <script src="js/zeit.js"></script>
   <script src="js/api.js"></script>
   <script src="js/heufenster.js"></script>
+  <script src="js/trocknung.js"></script>
   <script src="js/meteogramm.js"></script>
   <script src="js/karten.js"></script>
   <script src="js/stationen.js"></script>

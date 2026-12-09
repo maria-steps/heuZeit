@@ -77,17 +77,20 @@ HZ.api = (() => {
   }
 
   // ---------- Open-Meteo ----------
-  const OM_VARS = 'temperature_2m,relative_humidity_2m,precipitation,rain,showers,cloud_cover_low,cloud_cover_mid,cloud_cover_high,sunshine_duration,is_day';
+  const OM_VARS = 'temperature_2m,relative_humidity_2m,precipitation,rain,showers,cloud_cover_low,cloud_cover_mid,cloud_cover_high,sunshine_duration,is_day'
+    + ',et0_fao_evapotranspiration,cape,wind_gusts_10m';
   async function holeOpenMeteo(lat, lon, testDatum) {
     let u;
     if (testDatum) {
       // Testmodus: archivierte Vorhersagen (Historical Forecast API), inkl. AROME
+      // einen Tag früher beginnen, damit der Vorregen bekannt ist
+      const von = new Date(Date.parse(testDatum) - 86400e3).toISOString().slice(0, 10);
       const bis = new Date(Date.parse(testDatum) + C.prognoseTage * 86400e3).toISOString().slice(0, 10);
       u = `${C.api.openMeteoArchiv}?latitude=${lat}&longitude=${lon}&hourly=${OM_VARS}`
-        + `&models=icon_d2,ecmwf_ifs,geosphere_arome_austria&start_date=${testDatum}&end_date=${bis}&timezone=GMT&timeformat=unixtime`;
+        + `&models=icon_d2,ecmwf_ifs,geosphere_arome_austria&start_date=${von}&end_date=${bis}&timezone=GMT&timeformat=unixtime`;
     } else {
       u = `${C.api.openMeteo}?latitude=${lat}&longitude=${lon}&hourly=${OM_VARS}`
-        + `&models=icon_d2,ecmwf_ifs&forecast_days=${C.prognoseTage + 1}&timezone=GMT&timeformat=unixtime`;
+        + `&models=icon_d2,ecmwf_ifs&past_days=1&forecast_days=${C.prognoseTage + 1}&timezone=GMT&timeformat=unixtime`;
     }
     const d = await holeJson(u);
     if (d.error) throw new Error(d.reason);
@@ -109,7 +112,7 @@ HZ.api = (() => {
   // ---------- alles zusammen ----------
   // testDatum (JJJJ-MM-TT): statt aktueller Prognose archivierte Vorhersagen ab diesem Tag
   async function holePrognose(lat, lon, testDatum = null) {
-    const key = `hz:${lat.toFixed(3)},${lon.toFixed(3)},${testDatum || 'live'}`;
+    const key = `hz2:${lat.toFixed(3)},${lon.toFixed(3)},${testDatum || 'live'}`;
     try {
       const c = JSON.parse(sessionStorage.getItem(key) || 'null');
       if (c && Date.now() - c.geholt < C.cacheMinuten * 60e3) return c;
@@ -119,14 +122,14 @@ HZ.api = (() => {
     leer.catch(() => {});
     const [om, arome, claef] = await Promise.allSettled([
       holeOpenMeteo(lat, lon, testDatum),
-      testDatum ? leer : holeGeosphere(C.api.aromeDataset, ['2t', '2r', 'tp', 'sf', 'sund', 'tcc'], lat, lon),
+      testDatum ? leer : holeGeosphere(C.api.aromeDataset, ['2t', '2r', 'tp', 'sf', 'sund', 'tcc', 'cape', '10fg'], lat, lon),
       testDatum ? leer : holeGeosphere(C.api.claefDataset, ['2t_p10', '2t_p50', '2t_p90', 'tp_p10', 'tp_p50', 'tp_p90', 'sf_p50', 'sund_p50'], lat, lon),
     ]);
     if (om.status !== 'fulfilled') throw new Error('Open-Meteo nicht erreichbar: ' + om.reason.message);
 
     const h = om.value.hourly;
     const omZeiten = h.time.map((s) => s * 1000);
-    const start = testDatum ? omZeiten[0] : vollStunde(Date.now());
+    const start = testDatum ? Date.parse(testDatum) : vollStunde(Date.now());
     const ende = start + C.prognoseTage * 24 * STUNDE;
     const zeiten = omZeiten.filter((t) => t >= start && t < ende);
     const om_ = (name) => aufRaster(zeiten, omZeiten, h[name] || []);
@@ -139,13 +142,27 @@ HZ.api = (() => {
         schnee: rr.map((v, i) => (v == null ? null : Math.max(0, v - (regen[i] || 0) - (sch[i] || 0)))),
         sonne: om_(`sunshine_duration_${m}`),
         tief: om_(`cloud_cover_low_${m}`), mittel: om_(`cloud_cover_mid_${m}`), hoch: om_(`cloud_cover_high_${m}`),
+        et0: om_(`et0_fao_evapotranspiration_${m}`), cape: om_(`cape_${m}`),
+        boeen: om_(`wind_gusts_10m_${m}`), // km/h
       };
     };
+
+    // Vorregen: Niederschlagssumme der 24 Stunden vor Prognosebeginn (ICON-D2, sonst ECMWF)
+    const vorregen24 = (() => {
+      let summe = 0, gefunden = false;
+      omZeiten.forEach((t, i) => {
+        if (t < start - 24 * STUNDE || t >= start) return;
+        const v = (h.precipitation_icon_d2 || [])[i] ?? (h.precipitation_ecmwf_ifs || [])[i];
+        if (v != null) { summe += v; gefunden = true; }
+      });
+      return gefunden ? summe : null;
+    })();
 
     const daten = {
       geholt: Date.now(),
       testDatum,
       zeiten,
+      vorregen24,
       istTag: om_('is_day_ecmwf_ifs').map((v, i) => v ?? om_('is_day_icon_d2')[i]),
       icon: omModell('icon_d2'),
       ecmwf: omModell('ecmwf_ifs'),
@@ -165,6 +182,8 @@ HZ.api = (() => {
         rr: aufRaster(zeiten, a.zeiten, stundenwerte(a.tp)),
         schnee: aufRaster(zeiten, a.zeiten, stundenwerte(a.sf)),
         sonne: r('sund'), wolken: r('tcc'),
+        cape: r('cape'),
+        boeen: r('10fg').map((v) => (v == null ? null : v * 3.6)), // m/s -> km/h
       };
     } else daten.fehler.push('AROME (GeoSphere) nicht verfügbar: ' + arome.reason.message);
 
