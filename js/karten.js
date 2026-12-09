@@ -219,6 +219,69 @@ HZ.karten = (() => {
     return canvas.toDataURL();
   }
 
+  // ---------- INCA-Niederschlagsanalyse (GeoSphere): letzte 6 Stunden, stündlich, Schnee eingefärbt ----------
+  const STUFEN_SCHNEE = [[0.1, '#f3d9fa'], [0.5, '#e599f7'], [1, '#cc5de8'], [2, '#ae3ec9'], [5, '#862e9c'], [10, '#5f1f70']];
+  const SCHNEE_BIS = 1; // °C: darunter wird Niederschlag als Schnee gezeichnet (grobe Abschätzung über die Lufttemperatur)
+
+  async function holeInca(fortschritt) {
+    const p = punkte(GITTER_AROME);
+    const teile = []; for (let i = 0; i < p.length; i += 220) teile.push(p.slice(i, i + 220));
+    const ende = Math.floor(Date.now() / STUNDE) * STUNDE;
+    const start = ende - 8 * STUNDE; // Analyse kommt mit ca. 1 h Verzug; leere Stunden werden unten verworfen
+    const iso = (t) => new Date(t).toISOString().slice(0, 16);
+    let zeiten = null; const rr = new Array(p.length), t2 = new Array(p.length);
+    let fertig = 0;
+    const arbeite = async (k) => {
+      const u = `https://dataset.api.hub.geosphere.at/v1/timeseries/historical/inca-v1-1h-1km?parameters=RR,T2M`
+        + `&start=${iso(start)}&end=${iso(ende)}&output_format=geojson&` + teile[k].map((q) => `lat_lon=${q[0]},${q[1]}`).join('&');
+      const d = await fetch(u).then((r) => { if (!r.ok) throw new Error(`GeoSphere HTTP ${r.status}`); return r.json(); });
+      zeiten = d.timestamps.map((x) => Date.parse(x));
+      d.features.forEach((f, n) => { rr[k * 220 + n] = f.properties.parameters.RR.data; t2[k * 220 + n] = f.properties.parameters.T2M.data; });
+      if (fortschritt) fortschritt(++fertig, teile.length);
+    };
+    for (let k = 0; k < teile.length; k += 3) await Promise.all([0, 1, 2].filter((n) => k + n < teile.length).map((n) => arbeite(k + n)));
+    // nur Stunden mit Daten, davon die letzten 6
+    const idx = zeiten.map((_, i) => i).filter((i) => rr.some((r) => r && r[i] != null)).slice(-6);
+    return { idx, zeiten, rr: { gitter: GITTER_AROME, werte: rr }, t2: { gitter: GITTER_AROME, werte: t2 } };
+  }
+
+  function inca() {
+    const k = neueKarte('karte-inca');
+    ortMarker(k);
+    const ov = L.imageOverlay('data:,', GRENZEN, { attribution: 'INCA: GeoSphere Austria (CC BY 4.0)' }).addTo(k);
+    const leg = document.getElementById('legende-inca');
+    const zeile = (name, stufen) => `<div class="farblegende"><span class="klein">${name}:</span>`
+      + stufen.map(([g, f]) => `<span><i style="background:${f}"></i>≥ ${String(g).replace('.', ',')}</span>`).join('') + ' <span class="klein">mm/h</span></div>';
+    leg.innerHTML = zeile('Regen', STUFEN_H) + zeile('Schnee', STUFEN_SCHNEE);
+    const status = document.getElementById('inca-status');
+    status.hidden = false; status.textContent = 'INCA-Analyse wird geladen …';
+    holeInca((a, n) => { status.textContent = `INCA-Analyse wird geladen … ${a} von ${n}`; }).then((d) => {
+      if (!d.idx.length) throw new Error('keine Daten');
+      const { lats, lons } = rasterKoordinaten();
+      const c = document.createElement('canvas');
+      const bilder = d.idx.map((ti) => {
+        c.width = RB; c.height = RH;
+        const ctx = c.getContext('2d'); const img = ctx.createImageData(RB, RH);
+        for (let y = 0; y < RH; y++) for (let x = 0; x < RB; x++) {
+          const v = probe(d.rr, ti, lats[y], lons[x]);
+          if (!(v >= 0.1)) continue;
+          const schnee = probe(d.t2, ti, lats[y], lons[x]) <= SCHNEE_BIS;
+          const f = farbe(v, schnee ? STUFEN_SCHNEE : STUFEN_H);
+          if (f) img.data.set([f[0], f[1], f[2], 190], (y * RB + x) * 4);
+        }
+        ctx.putImageData(img, 0, 0);
+        return c.toDataURL();
+      });
+      status.hidden = true;
+      zeitleiste(document.getElementById('zeit-inca'), bilder.length,
+        (i) => `Stunde bis ${fmtZeit(d.zeiten[d.idx[i]])}`, (i) => ov.setUrl(bilder[i]));
+    }).catch((e) => {
+      console.error(e);
+      status.hidden = false; status.textContent = `INCA-Analyse derzeit nicht verfügbar (${e.message}).`;
+    });
+    return k;
+  }
+
   // Kennzeichnung Nowcast / Wettermodell
   const QUELLEN = {
     INCA: { text: 'Nowcast INCA', art: 'nowcast' },
@@ -371,7 +434,7 @@ HZ.karten = (() => {
       markerKarten.forEach(setzeMarker);
       if (tab === 'wetterkarten') {
         if (!angelegt.wetter) {
-          angelegt.wetter = [satellit(), radar()];
+          angelegt.wetter = [satellit(), radar(), inca()];
           // Blitzortung.org-Live-Karte (Einbettung laut map.blitzortung.org/mapexample.html), Ausschnitt Österreich
           document.getElementById('blitzkarte').src = 'https://map.blitzortung.org/index.php?interactive=0&NavigationControl=0'
             + '&FullScreenControl=0&Cookies=0&InfoDiv=0&MenuButtonDiv=0&ScaleControl=1&LinksCheckboxChecked=0'
