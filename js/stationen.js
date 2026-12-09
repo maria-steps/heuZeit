@@ -22,6 +22,9 @@ HZ.stationen = (() => {
   const naechste = (stationen, ort) => stationen.filter((s) => s.is_active)
     .map((s) => ({ ...s, km: km(s, ort) })).sort((a, b) => a.km - b.km).slice(0, 5);
 
+  // GeoSphere-Stationen des TAWES-Messnetzes haben 5-stellige Nummern; 8989xxx sind Zusatzstationen
+  // (z. B. Stadtmessnetze, Test- und Sonderstandorte), nicht Teil des offiziellen Messnetzes.
+  const offiziell = (s) => /^\d{5}$/.test(s.id);
   const name = (s) => s.name.toLowerCase().replace(/(^|[\s/\-(])\S/g, (c) => c.toUpperCase());
   const fmt = (ms, opt) => new Date(ms).toLocaleString('de-AT', { timeZone: HZ.config.zeitzone, ...opt });
   const iso = (ms) => new Date(ms).toISOString().slice(0, 16);
@@ -45,7 +48,7 @@ HZ.stationen = (() => {
     try {
       const m = await ladeMeta();
       const wahl = naechste(m.stations, ort);
-      auswahl.innerHTML = wahl.map((s, i) => `<option value="${i}">${name(s)} (${s.altitude} m, ${s.km.toFixed(1).replace('.', ',')} km)</option>`).join('');
+      auswahl.innerHTML = wahl.map((s, i) => `<option value="${i}">${name(s)} (${s.altitude} m, ${s.km.toFixed(1).replace('.', ',')} km) · ${offiziell(s) ? 'offizielle Station' : 'Zusatzstation'}</option>`).join('');
       auswahl.hidden = false;
       auswahl.onchange = () => lade(wahl[+auswahl.value]).catch(fehler);
       await lade(wahl[0]);
@@ -82,6 +85,9 @@ HZ.stationen = (() => {
     if (!n) throw new Error('keine Messwerte');
     for (const k of Object.keys(d)) d[k] = d[k].slice(0, n);
     status.hidden = true;
+    $('#station-art').textContent = offiziell(st)
+      ? `Offizielle Wetterstation der GeoSphere Austria (TAWES-Messnetz, Nr. ${st.id}).`
+      : `Zusatzstation der GeoSphere Austria (Nr. ${st.id}), nicht Teil des offiziellen TAWES-Messnetzes, z. B. Stadt- oder Sondermessnetz.`;
     zeichne($('#stationen-grafik'), d, st, start);
   }
 
@@ -114,7 +120,7 @@ HZ.stationen = (() => {
   function zeichne(container, d, st, start) {
     container.innerHTML = '';
     const B = 760, L = 40, R = 40;
-    const Y = { t: 10, tH: 140, rr: 180, rrH: 70, so: 280, soH: 44, achse: 340, gesamt: 356 };
+    const Y = { t: 10, tH: 140, so: 180, soH: 44, rr: 250, rrH: 70, achse: 340, gesamt: 356 };
     const letzte = d.zeiten[d.zeiten.length - 1];
     // Das Metadaten-Feld has_sunshine ist unzuverlässig (überall false): an den Messwerten erkennen
     const hatSonne = d.so.some((v) => v != null);
@@ -126,7 +132,7 @@ HZ.stationen = (() => {
     for (let t = start; t <= ende; t += STUNDE) {
       const h = parseInt(fmt(t, { hour: '2-digit', hourCycle: 'h23' }), 10);
       if (h % 3) continue;
-      el('line', { x1: x(t), x2: x(t), y1: Y.t, y2: Y.so + Y.soH, stroke: h === 0 ? '#868e96' : FARBE.gitter, 'stroke-dasharray': h === 0 ? '' : '2,3' }, svg);
+      el('line', { x1: x(t), x2: x(t), y1: Y.t, y2: Y.rr + Y.rrH, stroke: h === 0 ? '#868e96' : FARBE.gitter, 'stroke-dasharray': h === 0 ? '' : '2,3' }, svg);
       text(svg, x(t), Y.achse, `${String(h).padStart(2, '0')}`, { 'text-anchor': 'middle' });
       if (h === 0) text(svg, x(t) + 3, Y.t + 10, fmt(t, { weekday: 'short', day: '2-digit', month: '2-digit' }), { 'font-weight': 600 });
     }
@@ -182,7 +188,7 @@ HZ.stationen = (() => {
         el('title', {}, r).textContent = `${von}: ${Math.round(e.so)} min Sonne${bis}`;
       }
       if (laufend) {
-        el('rect', { x: x0 - 1, width: bw, y: Y.rr, height: Y.so + Y.soH - Y.rr, fill: 'none', stroke: '#868e96', 'stroke-dasharray': '2,2' }, svg);
+        el('rect', { x: x0 - 1, width: bw, y: Y.so, height: Y.rr + Y.rrH - Y.so, fill: 'none', stroke: '#868e96', 'stroke-dasharray': '2,2' }, svg);
       }
     });
     if (!hatSonne) text(svg, (L + B - R) / 2, Y.so + Y.soH / 2 + 4, 'An dieser Station wird kein Sonnenschein gemessen.', { 'text-anchor': 'middle', fill: '#868e96' });
