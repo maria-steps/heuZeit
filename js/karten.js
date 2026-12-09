@@ -135,6 +135,25 @@ HZ.karten = (() => {
     return p;
   };
 
+  // GeoSphere ist zeitweise überlastet (HTTP 502/503/504 oder sehr langsam): bis zu 3 Versuche mit Pause, 60 s Zeitlimit je Versuch
+  async function holeMitWiederholung(u) {
+    let fehler = null;
+    for (let versuch = 0; versuch < 3; versuch++) {
+      if (versuch) await new Promise((r) => setTimeout(r, 3000 * versuch));
+      const ab = new AbortController(); const uhr = setTimeout(() => ab.abort(), 60000);
+      try {
+        const r = await fetch(u, { signal: ab.signal });
+        if (r.ok) return await r.json();
+        fehler = new Error(`GeoSphere HTTP ${r.status}`);
+        if (r.status < 500 && r.status !== 429) throw fehler;
+      } catch (e) {
+        fehler = e.name === 'AbortError' ? new Error('GeoSphere antwortet nicht (Zeitlimit)') : e;
+        if (/HTTP 4\d\d/.test(fehler.message) && !/429/.test(fehler.message)) throw fehler;
+      } finally { clearTimeout(uhr); }
+    }
+    throw fehler;
+  }
+
   // Punktgitter über GeoSphere-Zeitreihen holen (je 220 Punkte, höchstens drei Abfragen gleichzeitig wegen Limit 5/s)
   async function holeGeosphere(dataset, param, fortschritt) {
     const p = punkte(GITTER_AROME);
@@ -144,7 +163,7 @@ HZ.karten = (() => {
     const arbeite = async (k) => {
       const u = `${HZ.config.api.geosphere}/${dataset}?parameters=${param}&output_format=geojson&`
         + teile[k].map((q) => `lat_lon=${q[0]},${q[1]}`).join('&');
-      const d = await fetch(u).then((r) => { if (!r.ok) throw new Error(`GeoSphere HTTP ${r.status}`); return r.json(); });
+      const d = await holeMitWiederholung(u);
       zeiten = d.timestamps.map((x) => Date.parse(x));
       d.features.forEach((f, n) => { werte[k * 220 + n] = HZ.api.stundenwerte(f.properties.parameters[param].data); });
       if (fortschritt) fortschritt(++fertig, teile.length);
@@ -234,7 +253,7 @@ HZ.karten = (() => {
     const arbeite = async (k) => {
       const u = `https://dataset.api.hub.geosphere.at/v1/timeseries/historical/inca-v1-1h-1km?parameters=RR,T2M`
         + `&start=${iso(start)}&end=${iso(ende)}&output_format=geojson&` + teile[k].map((q) => `lat_lon=${q[0]},${q[1]}`).join('&');
-      const d = await fetch(u).then((r) => { if (!r.ok) throw new Error(`GeoSphere HTTP ${r.status}`); return r.json(); });
+      const d = await holeMitWiederholung(u);
       zeiten = d.timestamps.map((x) => Date.parse(x));
       d.features.forEach((f, n) => { rr[k * 220 + n] = f.properties.parameters.RR.data; t2[k * 220 + n] = f.properties.parameters.T2M.data; });
       if (fortschritt) fortschritt(++fertig, teile.length);
@@ -354,11 +373,23 @@ HZ.karten = (() => {
       lab.textContent = `${fmtZeit(frames[a].t - frames[a].h * STUNDE)} bis ${fmtZeit(frames[b - 1].t)} (${String(+std.toFixed(2)).replace('.', ',')} Stunden)`;
       ov2.setUrl(zeichneRaster(c2, f, STUFEN_S));
     };
-    von.oninput = summe; bis.oninput = summe;
+    let geplant = false, selbstGewaehlt = false;
+    const planeSumme = () => { selbstGewaehlt = true; if (geplant) return; geplant = true; requestAnimationFrame(() => { geplant = false; summe(); }); };
+    von.oninput = planeSumme; bis.oninput = planeSumme;
+    // Klick oder Tippen auf die Leiste: nächstgelegenen Griff dorthin setzen
+    document.querySelector('.doppelregler').addEventListener('pointerdown', (e) => {
+      if (e.target === von || e.target === bis || !frames.length) return;
+      const r = e.currentTarget.getBoundingClientRect();
+      const w = Math.round(((e.clientX - r.left) / r.width) * frames.length);
+      const griff = Math.abs(w - +von.value) <= Math.abs(w - +bis.value) ? von : bis;
+      griff.value = Math.max(0, Math.min(frames.length, w));
+      planeSumme();
+    });
 
     // Bildfolge: INCA-Nowcast (15 min) bis zur letzten vollen Stunde, danach stündlich AROME, dann ECMWF
     const aufbauen = (N, A, E) => {
       const altZeit = zl && zl.index() > 0 ? zl.zeit : null;
+      const alteFrames = frames;
       const jetzt = Date.now();
       const ende = Math.floor(jetzt / STUNDE) * STUNDE + (HZ.config.prognoseTage * 24 + 1) * STUNDE;
       frames = [];
@@ -392,9 +423,17 @@ HZ.karten = (() => {
       passeQuellband();
       quellband(document.getElementById('quellen-summe'), frames);
 
+      // gewählten Zeitraum behalten, wenn später weitere Daten nachkommen
+      const altVon = selbstGewaehlt && alteFrames.length ? alteFrames[Math.min(+von.value, alteFrames.length - 1)].t : null;
+      const altBis = selbstGewaehlt && alteFrames.length ? alteFrames[Math.max(0, Math.min(+bis.value, alteFrames.length) - 1)].t : null;
       von.max = bis.max = frames.length;
       const tag = frames.findIndex((fr) => fr.t >= frames[0].t + 23.9 * STUNDE);
       von.value = 0; bis.value = tag > 0 ? tag + 1 : frames.length;
+      if (altVon != null) {
+        const a = frames.findIndex((fr) => fr.t >= altVon), b = frames.findIndex((fr) => fr.t >= altBis);
+        if (a >= 0) von.value = a;
+        if (b >= 0) bis.value = b + 1;
+      }
       marken.innerHTML = '';
       frames.forEach((fr, i) => {
         const p = HZ.zeit.teile(fr.t);
@@ -415,8 +454,9 @@ HZ.karten = (() => {
         return fehlt;
       };
       const nP = holeNowcast().then((x) => { N = x; }).catch((e) => console.error('Nowcast', e));
-      const aP = holeArome((a, b) => { status.textContent = `AROME wird geladen … ${a} von ${b}`; }).then((x) => { A = x; }).catch((e) => console.error('AROME', e));
+      const aP = holeArome((a, b) => { status.textContent = `AROME wird geladen … ${a} von ${b} (bis dahin zeigen die Karten ECMWF)`; }).then((x) => { A = x; }).catch((e) => console.error('AROME', e));
       try { E = await holeEcmwf(); aufbauen(N, A, E); } catch (e) { console.error(e); }
+      if (!A || !N) status.textContent = 'ECMWF ist da. AROME und INCA-Nowcast der GeoSphere werden noch geladen (der Server ist gerade langsam) …';
       await nP; if (N) aufbauen(N, A, E);
       await aP; if (A || N || E) aufbauen(N, A, E);
       const fehlt = meldung();

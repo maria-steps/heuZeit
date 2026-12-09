@@ -112,12 +112,12 @@ button { font: inherit; cursor: pointer; }
 @media (max-width: 600px) { .zeitleiste { flex-wrap: wrap; } .zeitlabel { min-width: 0; flex-basis: 100%; } }
 .farblegende { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 8px; font-size: .8rem; align-items: center; }
 .farblegende i { display: inline-block; width: 16px; height: 10px; margin-right: 3px; border-radius: 2px; }
-.doppelregler { position: relative; height: 28px; margin-top: 10px; }
-.doppelregler .spur { position: absolute; left: 0; right: 0; top: 11px; height: 6px; background: #e9ecef; border-radius: 3px; }
+.doppelregler { position: relative; height: 36px; margin-top: 10px; touch-action: none; cursor: pointer; }
+.doppelregler .spur { position: absolute; left: 0; right: 0; top: 15px; height: 6px; background: #e9ecef; border-radius: 3px; }
 .doppelregler .band { position: absolute; top: 0; height: 6px; background: #1c7ed6; border-radius: 3px; }
-.doppelregler input { position: absolute; left: 0; width: 100%; top: 4px; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
-.doppelregler input::-webkit-slider-thumb { pointer-events: auto; -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2px solid #1c7ed6; cursor: pointer; }
-.doppelregler input::-moz-range-thumb { pointer-events: auto; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid #1c7ed6; cursor: pointer; }
+.doppelregler input { position: absolute; left: 0; width: 100%; top: 4px; height: 28px; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
+.doppelregler input::-webkit-slider-thumb { pointer-events: auto; -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 3px solid #1c7ed6; box-shadow: 0 1px 3px rgba(0,0,0,.3); cursor: grab; }
+.doppelregler input::-moz-range-thumb { pointer-events: auto; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 3px solid #1c7ed6; box-shadow: 0 1px 3px rgba(0,0,0,.3); cursor: grab; }
 .marken { position: relative; height: 16px; font-size: .72rem; color: var(--grau); }
 .marken span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
 
