@@ -140,6 +140,9 @@ button { font: inherit; cursor: pointer; }
 .modellwahl button.kombi { padding: 9px 20px; font-size: 1.05rem; font-weight: 700; }
 .modellwahl button[aria-pressed="true"] { background: var(--gruen); border-color: var(--gruen); color: #fff; }
 .quellschild { padding: 4px 8px; border-radius: 4px; color: #fff; font-weight: 700; font-size: .8rem; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.quellschild .schild-zeit { display: block; font-size: .95rem; }
+.zeitschild { background: rgba(33,37,41,.85); font-size: .95rem; }
+.zeitschild:empty { display: none; }
 .quellleg { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: .75rem; color: var(--grau); margin-bottom: 4px; }
 .quellleg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
 

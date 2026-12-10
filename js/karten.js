@@ -9,6 +9,14 @@ HZ.karten = (() => {
     timeZone: HZ.config.zeitzone, weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
   });
 
+  // gut sichtbares Schild mit Tag und Uhrzeit rechts oben in der Karte
+  function zeitSchild(k) {
+    const c = L.control({ position: 'topright' });
+    c.onAdd = () => L.DomUtil.create('div', 'quellschild zeitschild');
+    c.addTo(k);
+    return (text) => { c.getContainer().textContent = text; };
+  }
+
   function neueKarte(id, mitOsm = true) {
     // Ausschnitt auf Österreich begrenzt: nicht weiter heraus zoomen oder verschieben als bis zum Österreich-Ausschnitt
     const k = L.map(id, { zoomSnap: 0.25, maxZoom: 10, maxBounds: GRENZEN, maxBoundsViscosity: 1 });
@@ -101,9 +109,10 @@ HZ.karten = (() => {
       format: 'image/png', transparent: true, className: 'grenzen', attribution: 'Satellit: © EUMETSAT (MTG FCI)',
     }).addTo(k);
     ortMarker(k);
+    const schild = zeitSchild(k);
     zeitleiste(document.getElementById('zeit-sat'), zeiten.length,
       (i) => `${fmtZeit(zeiten[i])} · ${bilder[i].tag ? 'sichtbar (VIS)' : 'Infrarot (IR)'}`,
-      (i) => overlay.setUrl(bilder[i].src), zeiten.length - 1, true);
+      (i) => { overlay.setUrl(bilder[i].src); schild(fmtZeit(zeiten[i])); }, zeiten.length - 1, true);
     return k;
   }
 
@@ -126,7 +135,9 @@ HZ.karten = (() => {
       opacity: 0, maxNativeZoom: 7, maxZoom: 10, attribution: 'Radar: <a href="https://www.rainviewer.com" target="_blank" rel="noopener">RainViewer</a>',
     }).addTo(k));
     let aktiv = null;
+    const schild = zeitSchild(k);
     zeitleiste(document.getElementById('zeit-radar'), frames.length, (i) => fmtZeit(frames[i].time * 1000), (i) => {
+      schild(fmtZeit(frames[i].time * 1000));
       if (aktiv) aktiv.setOpacity(0);
       aktiv = ebenen[i]; aktiv.setOpacity(0.8);
     }, frames.length - 1, true);
@@ -302,6 +313,7 @@ HZ.karten = (() => {
       + stufen.map(([g, f]) => `<span><i style="background:${f}"></i>≥ ${String(g).replace('.', ',')}</span>`).join('') + ' <span class="klein">mm/h</span></div>';
     leg.innerHTML = zeile('Regen', STUFEN_H) + zeile('Schnee', STUFEN_SCHNEE);
     const status = document.getElementById('inca-status');
+    const schild = zeitSchild(k);
     status.hidden = false; status.textContent = 'INCA-Analyse wird geladen …';
     holeInca((a, n) => { status.textContent = `INCA-Analyse wird geladen … ${a} von ${n}`; }).then((d) => {
       if (!d.idx.length) throw new Error('keine Daten');
@@ -322,7 +334,7 @@ HZ.karten = (() => {
       });
       status.hidden = true;
       zeitleiste(document.getElementById('zeit-inca'), bilder.length,
-        (i) => `Stunde bis ${fmtZeit(d.zeiten[d.idx[i]])}`, (i) => ov.setUrl(bilder[i]), bilder.length - 1, true);
+        (i) => `Stunde bis ${fmtZeit(d.zeiten[d.idx[i]])}`, (i) => { ov.setUrl(bilder[i]); schild(`Stunde bis ${fmtZeit(d.zeiten[d.idx[i]])}`); }, bilder.length - 1, true);
     }).catch((e) => {
       console.error(e);
       status.hidden = false; status.textContent = `INCA-Analyse derzeit nicht verfügbar (${e.message}).`;
@@ -353,7 +365,11 @@ HZ.karten = (() => {
     const c = L.control({ position: 'topright' });
     c.onAdd = () => { const d = L.DomUtil.create('div', 'quellschild'); return d; };
     c.addTo(k);
-    return (q) => { const d = c.getContainer(); d.className = `quellschild q-${QUELLEN[q].art}`; d.textContent = QUELLEN[q].text; };
+    return (q, zeit) => {
+      const d = c.getContainer(); d.className = `quellschild q-${QUELLEN[q].art}`;
+      d.innerHTML = `<span class="schild-zeit"></span>${QUELLEN[q].text}`;
+      d.firstChild.textContent = zeit || ''; d.firstChild.hidden = !zeit;
+    };
   }
 
   // Quellband genau unter den Regler der Zeitleiste legen
@@ -381,6 +397,7 @@ HZ.karten = (() => {
     const k2 = neueKarte('karte-summe');
     ortMarker(k2);
     const ov2 = L.imageOverlay('data:,', GRENZEN).addTo(k2);
+    const schild2 = zeitSchild(k2);
     const c2 = document.createElement('canvas');
     legende(document.getElementById('legende-summe'), STUFEN_S, 'mm im Zeitraum');
 
@@ -405,6 +422,7 @@ HZ.karten = (() => {
       for (let h = a; h < b; h++) { const g = felder[h]; for (let n = 0; n < f.length; n++) f[n] += Number.isNaN(g[n]) ? 0 : g[n]; }
       const std = (frames[b - 1].t - frames[a].t) / STUNDE + frames[a].h;
       lab.textContent = `${fmtZeit(frames[a].t - frames[a].h * STUNDE)} bis ${fmtZeit(frames[b - 1].t)} (${String(+std.toFixed(2)).replace('.', ',')} Stunden)`;
+      schild2(`${fmtZeit(frames[a].t - frames[a].h * STUNDE)} bis ${fmtZeit(frames[b - 1].t)}`);
       ov2.setUrl(zeichneRaster(c2, f, STUFEN_S));
     };
     let geplant = false, selbstGewaehlt = false;
@@ -457,7 +475,7 @@ HZ.karten = (() => {
       if (zl) zl.stop();
       const z = zeitleiste(document.getElementById('zeit-rr'), frames.length,
         (n) => `${fmtZeit(frames[n].t)} · ${QUELLEN[frames[n].quelle].text}`,
-        (n) => { ov1.setUrl(zeichneRaster(c1, rate(n), STUFEN_H)); schild1(frames[n].quelle); }, Math.max(0, altT), false, bereich);
+        (n) => { ov1.setUrl(zeichneRaster(c1, rate(n), STUFEN_H)); schild1(frames[n].quelle, fmtZeit(frames[n].t)); }, Math.max(0, altT), false, bereich);
       zl = { ...z, get zeit() { return frames[z.index()].t; } };
       quellband(document.getElementById('quellen-rr'), frames);
       passeQuellband();
