@@ -66,11 +66,17 @@
           </div>
         </div>
 
-        <details class="testmodus">
-          <summary>Testmodus: vergangene Vorhersage ansehen</summary>
-          <p class="klein">Zeigt archivierte Vorhersagen ab dem gewählten Tag (z. B. aus dem Sommer). Verfügbar sind AROME, ICON-D2 und ECMWF, C-LAEF leider nicht. Feld leeren für die aktuelle Prognose.</p>
-          <input id="testdatum" type="date" min="2024-01-01">
-        </details>
+        <div class="field">
+          <span class="label">Modus</span>
+          <div class="chips" role="radiogroup">
+            <label><input type="radio" name="modus" value="echtzeit" checked> Echtzeit</label>
+            <label><input type="radio" name="modus" value="test"> Testmodus</label>
+          </div>
+          <div id="feld-testdatum" class="testmodus" hidden>
+            <input id="testdatum" type="date" min="2024-01-01" aria-label="Testdatum">
+            <p class="klein">Archivierte Vorhersage ab diesem Tag (z. B. aus dem Sommer), für Meteogramm, Heutage und Trocknung. C-LAEF gibt es dafür nicht; die Karten bleiben aktuell.</p>
+          </div>
+        </div>
 
         <button type="submit" class="primary">Prognose anzeigen</button>
       </form>
@@ -347,7 +353,7 @@
         <p>Die Werte mit Quelle: DWD (Verdunstungssummen, Luftfeuchte-Gleichgewicht, Regen), Agroscope und KTBL (Trockenmasse, Feldliegezeit), Purdue und Rotz (Sonne, Bodenfeuchte). Abzüge für Regen und Tau sowie die Ampel-Grenzen sind abgeleitet und sollten an eigenen Ernten geprüft werden. Alle Werte stehen in <code>js/config.js</code>.</p>
 
         <h2>Testmodus</h2>
-        <p>Im Testmodus zeigt heuZeit archivierte Vorhersagen ab einem gewählten Tag, z. B. aus dem Sommer. Diese Daten kommen von der Historical-Forecast-API von Open-Meteo. Sie setzen sich aus den jeweils frischesten Modellläufen zusammen und sind daher etwas treffsicherer als eine echte Vorhersage über mehrere Tage. C-LAEF ist dort nicht verfügbar.</p>
+        <p>Unter „Modus“ wählst du zwischen <strong>Echtzeit</strong> (aktuelle Prognose) und <strong>Testmodus</strong>. Im Testmodus zeigt heuZeit archivierte Vorhersagen ab einem gewählten Tag, z. B. aus dem Sommer, für Meteogramm, Heutage, Trocknung und Blick in die Zukunft (dort nicht verfügbar). Die Karten im Tab „Aktuelles Wetter“ und „Prognosekarten“ bleiben aktuell. Diese Daten kommen von der Historical-Forecast-API von Open-Meteo. Sie setzen sich aus den jeweils frischesten Modellläufen zusammen und sind daher etwas treffsicherer als eine echte Vorhersage über mehrere Tage. C-LAEF ist dort nicht verfügbar.</p>
 
         <h2>Datenquellen</h2>
         <ul>

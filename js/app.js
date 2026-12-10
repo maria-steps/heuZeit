@@ -52,7 +52,15 @@
     $('#ort').value = t.name;
     try { localStorage.setItem('hz:ort', JSON.stringify(t)); } catch (e) { /* egal */ }
   }
-  $('#testdatum').addEventListener('change', () => gewaehlt && los());
+  // Modus Echtzeit / Testmodus: Datum nur im Testmodus (Vorschlag: 15. Juli des Vorjahres)
+  const testModus = () => document.querySelector('input[name=modus]:checked').value === 'test';
+  document.querySelectorAll('input[name=modus]').forEach((x) => x.addEventListener('change', () => {
+    $('#feld-testdatum').hidden = !testModus();
+    if (testModus() && !$('#testdatum').value) $('#testdatum').value = `${new Date().getFullYear() - 1}-07-15`;
+    if (gewaehlt) los();
+  }));
+  $('#testdatum').max = new Date(Date.now() - 6 * 86400e3).toISOString().slice(0, 10);
+  $('#testdatum').addEventListener('change', () => gewaehlt && testModus() && los());
   $('#ort').addEventListener('input', () => { gewaehlt = null; liste.hidden = true; });
 
   $('#btn-gps').addEventListener('click', () => {
@@ -127,7 +135,7 @@
     if (!gewaehlt) return;
     status('Wetterdaten werden geladen …');
     try {
-      const testDatum = $('#testdatum').value || null;
+      const testDatum = testModus() ? $('#testdatum').value || null : null;
       letzteDaten = await HZ.api.holePrognose(gewaehlt.lat, gewaehlt.lon, testDatum);
       if (testDatum) {
         status(`Testmodus: archivierte Vorhersage ab ${new Date(testDatum).toLocaleDateString('de-AT')}. ${letzteDaten.fehler.join(' · ')}`, 'test');

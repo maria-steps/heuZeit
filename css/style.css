@@ -95,7 +95,7 @@ button { font: inherit; cursor: pointer; }
   .card { padding: 12px; }
 }
 
-.testmodus summary { cursor: pointer; color: var(--grau); font-size: .9rem; }
+.testmodus { margin-top: 8px; }
 .testmodus input { margin-top: 4px; }
 .status.test { background: #f3d9fa; }
 
