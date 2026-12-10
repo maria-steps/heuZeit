@@ -242,7 +242,9 @@ HZ.karten = (() => {
   }
 
   // Farbskala (mm)
-  const STUFEN_H = [[0.1, '#c5e4fb'], [0.5, '#8cc8f5'], [1, '#4aa3ec'], [2, '#1c7ed6'], [5, '#1b4fbf'], [10, '#7b2cbf'], [20, '#c2255c']];
+  // Regen in denselben Farben und Stufen wie das Radarbild (RainViewer „Universal Blue“), auch für INCA und die Stundenkarte, damit alle Karten vergleichbar sind
+  const STUFEN_RADAR = [[0.1, '#9be1f0'], [0.5, '#2ea8d8'], [2, '#1565a8'], [10, '#0b3473'], [20, '#ffe600'], [50, '#ff8c00'], [100, '#e81e1e']];
+  const NAMEN_RADAR = ['schwach (< 0,5)', 'leicht (0,5–2)', 'mäßig (2–10)', 'stark (10–20)', 'sehr stark (20–50)', 'Starkregen (50–100)', 'Unwetter (> 100)'];
   const STUFEN_S = [[0.5, '#c5e4fb'], [2, '#8cc8f5'], [5, '#4aa3ec'], [10, '#1c7ed6'], [20, '#1b4fbf'], [40, '#7b2cbf'], [80, '#c2255c']];
   const hex = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
   function farbe(v, stufen) {
@@ -279,9 +281,6 @@ HZ.karten = (() => {
   }
 
   // ---------- INCA-Niederschlagsanalyse (GeoSphere): letzte 6 Stunden, stündlich, Schnee eingefärbt ----------
-  // Regen in denselben Farben und Stufen wie das Radarbild (RainViewer „Universal Blue“), damit beide Karten vergleichbar sind
-  const STUFEN_RADAR = [[0.1, '#9be1f0'], [0.5, '#2ea8d8'], [2, '#1565a8'], [10, '#0b3473'], [20, '#ffe600'], [50, '#ff8c00'], [100, '#e81e1e']];
-  const NAMEN_RADAR = ['schwach (< 0,5)', 'leicht (0,5–2)', 'mäßig (2–10)', 'stark (10–20)', 'sehr stark (20–50)', 'Starkregen (50–100)', 'Unwetter (> 100)'];
   // Schnee in cm Neuschnee pro Stunde, Faustregel 1 mm Wasser ≈ 1 cm (nasser Schnee um 0 °C); ab 5 cm/h dunkellila
   const STUFEN_SCHNEE = [[0.1, '#f3d9fa'], [0.5, '#e599f7'], [1, '#cc5de8'], [2, '#ae3ec9'], [5, '#5f1f70']];
   const NAMEN_SCHNEE = ['< 0,5', '0,5–1', '1–2', '2–5', '≥ 5'];
@@ -399,7 +398,7 @@ HZ.karten = (() => {
     const schild1 = quellSchild(k1); // oben das Modell,
     const zeit1 = zeitSchild(k1);    // darunter als eigenes Schild Tag und Uhrzeit
     const c1 = document.createElement('canvas');
-    legende(document.getElementById('legende-rr'), STUFEN_H, 'mm pro Stunde');
+    document.getElementById('legende-rr').innerHTML = STUFEN_RADAR.map(([, f], i) => `<span><i style="background:${f}"></i>${NAMEN_RADAR[i]}</span>`).join('') + ' <span class="klein">mm pro Stunde</span>';
     const k2 = neueKarte('karte-summe');
     ortMarker(k2);
     const ov2 = L.imageOverlay('data:,', GRENZEN).addTo(k2);
@@ -481,7 +480,7 @@ HZ.karten = (() => {
       if (zl) zl.stop();
       const z = zeitleiste(document.getElementById('zeit-rr'), frames.length,
         (n) => `${fmtZeit(frames[n].t)} · ${QUELLEN[frames[n].quelle].text}`,
-        (n) => { ov1.setUrl(zeichneRaster(c1, rate(n), STUFEN_H)); zeit1(fmtZeit(frames[n].t)); schild1(frames[n].quelle); }, Math.max(0, altT), false, bereich);
+        (n) => { ov1.setUrl(zeichneRaster(c1, rate(n), STUFEN_RADAR)); zeit1(fmtZeit(frames[n].t)); schild1(frames[n].quelle); }, Math.max(0, altT), false, bereich);
       zl = { ...z, get zeit() { return frames[z.index()].t; } };
       quellband(document.getElementById('quellen-rr'), frames);
       passeQuellband();

@@ -151,16 +151,15 @@
       <div id="wetterkarten-status" class="status" hidden></div>
       <div class="card">
         <h3>Messwerte der nächsten Wetterstationen</h3>
-        <p class="klein">Teilautomatische Wetterstationen (TAWES) der GeoSphere Austria, letzte 24 Stunden in 10-Minuten-Werten. Niederschlag und Sonnenschein als Stundensummen; die laufende Stunde (gestrichelt) zeigt die Summe der bisherigen 10-Minuten-Werte.</p>
         <select id="station-wahl" aria-label="Station wählen" hidden></select>
         <p id="station-art" class="klein"></p>
         <div id="stationen-status" class="status" hidden></div>
         <p id="stationen-jetzt" class="klein"></p>
         <div id="stationen-grafik" class="stationen-grafik"></div>
+        <p class="klein">Teilautomatische Wetterstationen (TAWES) der GeoSphere Austria, letzte 24 Stunden in 10-Minuten-Werten. Niederschlag und Sonnenschein als Stundensummen; die laufende Stunde (gestrichelt) zeigt die Summe der bisherigen 10-Minuten-Werte.</p>
       </div>
       <div class="card">
         <h3>Radarbild</h3>
-        <p class="klein">Niederschlagsradar der letzten 2 Stunden in 10-Minuten-Schritten (RainViewer, Zusammenschau europäischer Wetterdienst-Radare).</p>
         <div id="karte-radar" class="karte"></div>
         <div id="zeit-radar" class="zeitleiste"></div>
         <div class="farblegende" title="Farbskala von RainViewer (Universal Blue), Werte gerundet">
@@ -174,14 +173,15 @@
           <span><i style="background:#ff9eff"></i>Hagel möglich</span>
           <span class="klein">ca. mm pro Stunde</span>
         </div>
+        <p class="klein">Niederschlagsradar der letzten 2 Stunden in 10-Minuten-Schritten (RainViewer, Zusammenschau europäischer Wetterdienst-Radare).</p>
       </div>
       <div class="card">
         <h3>Niederschlagsanalyse INCA (GeoSphere)</h3>
-        <p class="klein">Zum Vergleich mit dem Radarbild: INCA-Analyse der GeoSphere Austria, letzte 6 Stunden als Stundensummen. Einheitlich für ganz Österreich aus dem österreichischen Wetterradar und den Stationsmessungen berechnet, kommt aber erst mit ca. 1 Stunde Verzug. Gleiche Farben wie das Radarbild. Schnee (lila) ist über die Lufttemperatur abgeschätzt (unter 1 °C) und in cm Neuschnee pro Stunde umgerechnet (Faustregel 1 mm Wasser ≈ 1 cm Schnee, bei kaltem Pulverschnee eher 1,5–2 cm).</p>
         <div id="inca-status" class="status" hidden></div>
         <div id="karte-inca" class="karte"></div>
         <div id="zeit-inca" class="zeitleiste"></div>
         <div id="legende-inca"></div>
+        <p class="klein">Zum Vergleich mit dem Radarbild: INCA-Analyse der GeoSphere Austria, letzte 6 Stunden als Stundensummen. Einheitlich für ganz Österreich aus dem österreichischen Wetterradar und den Stationsmessungen berechnet, kommt aber erst mit ca. 1 Stunde Verzug. Gleiche Farben wie das Radarbild. Schnee (lila) ist über die Lufttemperatur abgeschätzt (unter 1 °C) und in cm Neuschnee pro Stunde umgerechnet (Faustregel 1 mm Wasser ≈ 1 cm Schnee, bei kaltem Pulverschnee eher 1,5–2 cm).</p>
       </div>
       <div class="card">
         <h3>Blitze</h3>
@@ -190,9 +190,9 @@
       </div>
       <div class="card">
         <h3>Satellitenbild</h3>
-        <p class="klein">Meteosat (MTG), letzte 5 Stunden in 10-Minuten-Schritten. Tagsüber sichtbarer Kanal (VIS 0,6 µm, 500 m), nachts Infrarot (IR 10,5 µm, 1 km): helle Flächen sind hohe, kalte Wolken.</p>
         <div id="karte-sat" class="karte"></div>
         <div id="zeit-sat" class="zeitleiste"></div>
+        <p class="klein">Meteosat (MTG), letzte 5 Stunden in 10-Minuten-Schritten. Tagsüber sichtbarer Kanal (VIS 0,6 µm, 500 m), nachts Infrarot (IR 10,5 µm, 1 km): helle Flächen sind hohe, kalte Wolken.</p>
       </div>
     </section>
 
@@ -205,12 +205,18 @@
           <button type="button" data-modell="ICON" aria-pressed="false">ICON-D2</button>
           <button type="button" data-modell="ECMWF" aria-pressed="false">ECMWF</button>
         </div>
+        <details class="modell-info">
+          <summary title="Erklärung">ⓘ</summary>
+          <div class="modell-info-text">
+            <p><b>Modellkombi:</b> Zuerst <b>Nowcast INCA</b> (nächste ca. 2–3 Stunden in 15-Minuten-Schritten, aus Radar und Messungen hochgerechnet), danach <b>Wettermodell</b>: AROME (bis ca. 2,5 Tage), dann ECMWF. Der Farbbalken unter dem Regler und das Schild in der Karte zeigen, welche Quelle gerade zu sehen ist.</p>
+            <p><b>Einzelmodell wählen:</b> Mit den kleinen Knöpfen kannst du ein einzelnes Modell wählen; dann sind nur die Stunden wählbar, die dieses Modell abdeckt (grau = keine Daten). Die Wahl gilt für beide Karten.</p>
+          </div>
+        </details>
       </div>
       <div id="prognosekarten-status" class="status" hidden></div>
       <div class="karten-raster">
         <div class="card">
           <h3>Niederschlag pro Stunde</h3>
-          <p class="klein">Zuerst <b>Nowcast INCA</b> (nächste ca. 2–3 Stunden in 15-Minuten-Schritten, aus Radar und Messungen hochgerechnet), danach <b>Wettermodell</b>: AROME (bis ca. 2,5 Tage), dann ECMWF. Der Farbbalken unter dem Regler und das Schild in der Karte zeigen, welche Quelle gerade zu sehen ist. Mit den Knöpfen oben kannst du auch ein einzelnes Modell wählen; dann sind nur die Stunden wählbar, die dieses Modell abdeckt (grau = keine Daten). Die Wahl gilt für beide Karten.</p>
           <div id="karte-rr" class="karte"></div>
           <div id="zeit-rr" class="zeitleiste"></div>
           <div id="quellen-rr" class="quellband"></div>
