@@ -98,15 +98,9 @@
         </div>
         <div id="ausblick" class="card" hidden>
           <h3>Vorsichtiger Blick in die Zukunft</h3>
-          <p class="klein">Die Tage nach dem Meteogramm, solange das ECMWF-Ensemble reicht (ca. 15 Tage). Das ist nur eine Tendenz, keine genaue Vorhersage.</p>
+          <p class="klein">Das ist nur eine grobe Tendenz, keine genaue Vorhersage.</p>
           <div id="ausblick-status" class="klein" hidden></div>
           <div class="chart-scroll"><div id="ausblick-tage" class="ausblick-leiste"></div></div>
-          <ul class="legende">
-            <li><span class="ampel gruen"></span> Regenwahrscheinlichkeit unter 15 % und mind. 20 °C</li>
-            <li><span class="ampel gelb"></span> bis 30 % und über 15 °C</li>
-            <li><span class="ampel rot"></span> mehr Regen oder höchstens 15 °C</li>
-          </ul>
-          <p class="klein">Regenwahrscheinlichkeit = Anteil der 51 Läufe des ECMWF-Ensembles, die an diesem Tag mindestens 0,5 mm Regen rechnen. Temperatur = mittlerer Wert (Median) der Tageshöchsttemperatur, darunter die Spanne von 10 bis 90 % der Läufe. Daten: Open-Meteo (ECMWF IFS Ensemble, 0,25°).</p>
         </div>
         <div id="wettertext" class="card" hidden>
           <h3>Wetterbericht <span id="wettertext-land"></span></h3>
@@ -309,6 +303,15 @@
         </table>
 
         <p>Die Werte mit Quelle: DWD (Verdunstungssummen, Luftfeuchte-Gleichgewicht, Regen), Agroscope und KTBL (Trockenmasse, Feldliegezeit), Purdue und Rotz (Sonne, Bodenfeuchte). Abzüge für Regen und Tau sowie die Ampel-Grenzen sind abgeleitet und sollten an eigenen Ernten geprüft werden. Alle Werte stehen in <code>js/config.js</code>.</p>
+
+        <h2>Vorsichtiger Blick in die Zukunft</h2>
+        <p>Ganz unten im Tab „heuZeit“ stehen die Tage nach dem Meteogramm, solange das ECMWF-Ensemble reicht (ca. 15 Tage). Das ist nur eine grobe Tendenz, keine genaue Vorhersage.</p>
+        <ul class="legende">
+          <li><span class="ampel gruen"></span> Regenwahrscheinlichkeit unter 15 % und Tageshöchsttemperatur mind. 20 °C</li>
+          <li><span class="ampel gelb"></span> Regenwahrscheinlichkeit bis 30 % und Tageshöchsttemperatur über 15 °C</li>
+          <li><span class="ampel rot"></span> höhere Regenwahrscheinlichkeit oder Tageshöchsttemperatur höchstens 15 °C</li>
+        </ul>
+        <p>Regenwahrscheinlichkeit = Anteil der 51 Läufe des ECMWF-Ensembles, die an diesem Tag mindestens 0,5 mm Regen rechnen. „max.“ = Tageshöchsttemperatur (Median der 51 Läufe), darunter die Spanne der Tageshöchsttemperatur von 10 bis 90 % der Läufe. Daten: Open-Meteo (ECMWF IFS Ensemble, 0,25°).</p>
 
         <h2>Testmodus</h2>
         <p>Im Testmodus zeigt heuZeit archivierte Vorhersagen ab einem gewählten Tag, z. B. aus dem Sommer. Diese Daten kommen von der Historical-Forecast-API von Open-Meteo. Sie setzen sich aus den jeweils frischesten Modellläufen zusammen und sind daher etwas treffsicherer als eine echte Vorhersage über mehrere Tage. C-LAEF ist dort nicht verfügbar.</p>

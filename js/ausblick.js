@@ -74,11 +74,11 @@ HZ.ausblick = (() => {
         const a = ampel(t);
         const el = document.createElement('div');
         el.className = `ausblick-tag a-${a}`;
-        el.title = `${t.laeufe} Ensemble-Läufe · Regenmenge Median ${f1(t.mm)} mm · Höchsttemperatur ${f0(t.tmin10)} bis ${f0(t.tmax90)} °C (10–90 %)`;
+        el.title = `${t.laeufe} Ensemble-Läufe · Regenmenge Median ${f1(t.mm)} mm · Tageshöchsttemperatur ${f0(t.tmin10)} bis ${f0(t.tmax90)} °C (10–90 % der Läufe)`;
         el.innerHTML = `<div class="at-datum">${wt} ${String(tg).padStart(2, '0')}.${String(m).padStart(2, '0')}.</div>`
           + `<div class="at-ampel"><span class="ampel ${a}"></span></div>`
           + `<div class="at-regen">☂ ${t.regen} %</div>`
-          + `<div class="at-temp">${f0(t.tmax)} °C</div>`
+          + `<div class="at-temp"><span class="at-max">max.</span> ${f0(t.tmax)} °C</div>`
           + `<div class="at-spanne">${f0(t.tmin10)}–${f0(t.tmax90)} °C</div>`;
         ziel.appendChild(el);
       }

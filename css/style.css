@@ -172,11 +172,12 @@ button { font: inherit; cursor: pointer; }
 
 /* Vorsichtiger Blick in die Zukunft */
 .ausblick-leiste { display: flex; gap: 6px; padding: 4px 0 8px; }
-.ausblick-tag { flex: 0 0 74px; border-radius: 8px; padding: 6px 4px; text-align: center; border: 1px solid var(--rand); background: var(--karte); font-size: .8rem; line-height: 1.35; }
+.ausblick-tag { flex: 0 0 84px; border-radius: 8px; padding: 6px 4px; text-align: center; border: 1px solid var(--rand); background: var(--karte); font-size: .8rem; line-height: 1.35; }
 .ausblick-tag.a-gruen { background: #ebfbee; border-color: #8ce99a; }
 .ausblick-tag.a-gelb { background: #fff9db; border-color: #ffe066; }
 .ausblick-tag.a-rot { background: #fff5f5; border-color: #ffa8a8; }
 .ausblick-tag .at-datum { font-weight: 700; }
 .ausblick-tag .ampel { width: 16px; height: 16px; margin: 3px 0; }
-.ausblick-tag .at-temp { font-weight: 700; font-size: .95rem; }
+.ausblick-tag .at-temp { font-weight: 700; font-size: .95rem; white-space: nowrap; }
+.ausblick-tag .at-max { font-weight: 400; font-size: .7rem; color: var(--grau); }
 .ausblick-tag .at-spanne { color: var(--grau); font-size: .7rem; }
