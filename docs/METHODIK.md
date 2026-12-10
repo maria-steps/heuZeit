@@ -48,7 +48,7 @@ Pro Stunde wird ein **Hauptmodell** gewählt: AROME, wenn es für diese Stunde D
 | Element | Berechnung |
 |---|---|
 | Temperatur (rote Linie) | `t` des Hauptmodells; gestrichelt, sobald nicht mehr AROME |
-| Temperatur-Band (hellrot) | Minimum bis Maximum aus den **übrigen** Modellen (nicht dem Hauptmodell) plus C-LAEF p10 und p90 |
+| Temperatur-Band (hellrot) | Minimum bis Maximum aus AROME, ICON-D2, ECMWF (inkl. Hauptmodell) und C-LAEF p10 und p90 |
 | Luftfeuchte (grüne Linie) | `rf` des Hauptmodells, sonst ECMWF, sonst ICON-D2 |
 | Niederschlag (dunkler Balken) | `rr` des Hauptmodells (nach AROME blasser); lila = Schneeanteil |
 | Niederschlags-Band (hell) | Minimum bis Maximum aus AROME, ICON-D2, ECMWF, C-LAEF p10 und p90 |

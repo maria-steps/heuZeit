@@ -192,3 +192,5 @@ button { font: inherit; cursor: pointer; }
 .modell-info-text { position: absolute; z-index: 1000; top: 34px; left: 0; width: min(420px, 85vw); background: var(--karte); border: 1px solid var(--rand); border-radius: 8px; padding: 4px 12px; box-shadow: 0 4px 14px rgba(0,0,0,.15); font-size: .85rem; }
 .modellwahl { position: relative; z-index: 1100; }
 .fuss a { color: var(--grau); }
+#tab-trocknung { position: relative; }
+.spielerei { position: absolute; top: 14px; right: -6px; z-index: 5; transform: rotate(12deg); background: #fff3bf; color: #a05a00; border: 2px dashed #f08c00; border-radius: 6px; padding: 3px 12px; font-weight: 700; font-size: .95rem; letter-spacing: .03em; pointer-events: none; box-shadow: 0 2px 6px rgba(0,0,0,.12); }

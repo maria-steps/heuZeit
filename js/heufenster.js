@@ -34,11 +34,9 @@ HZ.heu = (() => {
       r.schnee.push(g(H, 'schnee', i));
       r.rf.push(g(H, 'rf', i) ?? g(E, 'rf', i) ?? g(I, 'rf', i));
 
-      // Temperatur-Spannbreite aus den übrigen Modellen
+      // Temperatur-Spannbreite aus allen Modellen (inkl. Hauptmodell) und C-LAEF 10/90 %
       const tAndere = da(
-        quelle !== 'arome' ? g(A, 't', i) : null,
-        quelle !== 'icon' ? g(I, 't', i) : null,
-        quelle !== 'ecmwf' ? g(E, 't', i) : null,
+        g(A, 't', i), g(I, 't', i), g(E, 't', i),
         g(L, '2t_p10', i), g(L, '2t_p90', i),
       );
       r.tMin.push(min(tAndere)); r.tMax.push(max(tAndere));
