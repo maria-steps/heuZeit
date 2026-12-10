@@ -159,8 +159,18 @@
 
     const ref = (s) => (s ? zeitLabel(Date.parse(s)) : '–');
     if (d.testDatum) $('#modellstand').textContent = 'Testmodus: Daten aus der Historical-Forecast-API von Open-Meteo';
-    else $('#modellstand').textContent = `Modelllauf AROME: ${ref(d.arome && d.arome.referenz)} · C-LAEF: ${ref(d.claef && d.claef.referenz)} · `
-      + `abgerufen ${new Date(d.geholt).toLocaleString('de-AT', { timeZone: HZ.config.zeitzone, dateStyle: 'short', timeStyle: 'short' })}`;
+    else {
+      // AROME und C-LAEF liefern den Lauf direkt mit (GeoSphere); für ICON-D2 und ECMWF steht er in den Metadaten von Open-Meteo
+      const zeige = (icon, ecmwf) => {
+        $('#modellstand').textContent = `Modelllauf AROME: ${ref(d.arome && d.arome.referenz)} · C-LAEF: ${ref(d.claef && d.claef.referenz)}`
+          + ` · ICON-D2: ${icon} · ECMWF: ${ecmwf} · `
+          + `abgerufen ${new Date(d.geholt).toLocaleString('de-AT', { timeZone: HZ.config.zeitzone, dateStyle: 'short', timeStyle: 'short' })}`;
+      };
+      zeige('…', '…');
+      const lauf = (m) => fetch(`https://api.open-meteo.com/data/${m}/static/meta.json`).then((x) => x.json())
+        .then((j) => (j.last_run_initialisation_time ? zeitLabel(j.last_run_initialisation_time * 1000) : '–')).catch(() => '–');
+      Promise.all([lauf('dwd_icon_d2'), lauf('ecmwf_ifs')]).then(([i, e]) => zeige(i, e));
+    }
   }
 
   // ---------- Verweis auf den GeoSphere-Wetterbericht fürs Bundesland ----------

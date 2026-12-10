@@ -279,7 +279,12 @@ HZ.karten = (() => {
   }
 
   // ---------- INCA-Niederschlagsanalyse (GeoSphere): letzte 6 Stunden, stündlich, Schnee eingefärbt ----------
-  const STUFEN_SCHNEE = [[0.1, '#f3d9fa'], [0.5, '#e599f7'], [1, '#cc5de8'], [2, '#ae3ec9'], [5, '#862e9c'], [10, '#5f1f70']];
+  // Regen in denselben Farben und Stufen wie das Radarbild (RainViewer „Universal Blue“), damit beide Karten vergleichbar sind
+  const STUFEN_RADAR = [[0.1, '#9be1f0'], [0.5, '#2ea8d8'], [2, '#1565a8'], [10, '#0b3473'], [20, '#ffe600'], [50, '#ff8c00'], [100, '#e81e1e']];
+  const NAMEN_RADAR = ['schwach (< 0,5)', 'leicht (0,5–2)', 'mäßig (2–10)', 'stark (10–20)', 'sehr stark (20–50)', 'Starkregen (50–100)', 'Unwetter (> 100)'];
+  // Schnee in cm Neuschnee pro Stunde, Faustregel 1 mm Wasser ≈ 1 cm (nasser Schnee um 0 °C); ab 5 cm/h dunkellila
+  const STUFEN_SCHNEE = [[0.1, '#f3d9fa'], [0.5, '#e599f7'], [1, '#cc5de8'], [2, '#ae3ec9'], [5, '#5f1f70']];
+  const NAMEN_SCHNEE = ['< 0,5', '0,5–1', '1–2', '2–5', '≥ 5'];
   const SCHNEE_BIS = 1; // °C: darunter wird Niederschlag als Schnee gezeichnet (grobe Abschätzung über die Lufttemperatur)
 
   async function holeInca(fortschritt) {
@@ -309,9 +314,10 @@ HZ.karten = (() => {
     ortMarker(k);
     const ov = L.imageOverlay('data:,', GRENZEN, { attribution: 'INCA: GeoSphere Austria (CC BY 4.0)' }).addTo(k);
     const leg = document.getElementById('legende-inca');
-    const zeile = (name, stufen) => `<div class="farblegende"><span class="klein">${name}:</span>`
-      + stufen.map(([g, f]) => `<span><i style="background:${f}"></i>≥ ${String(g).replace('.', ',')}</span>`).join('') + ' <span class="klein">mm/h</span></div>';
-    leg.innerHTML = zeile('Regen', STUFEN_H) + zeile('Schnee', STUFEN_SCHNEE);
+    const zeile = (name, stufen, namen, einheit) => `<div class="farblegende"><span class="klein">${name}:</span>`
+      + stufen.map(([, f], i) => `<span><i style="background:${f}"></i>${namen[i]}</span>`).join('') + ` <span class="klein">${einheit}</span></div>`;
+    leg.innerHTML = zeile('Regen', STUFEN_RADAR, NAMEN_RADAR, 'ca. mm pro Stunde')
+      + zeile('Schnee', STUFEN_SCHNEE, NAMEN_SCHNEE, 'ca. cm Neuschnee pro Stunde (1 mm ≈ 1 cm)');
     const status = document.getElementById('inca-status');
     const schild = zeitSchild(k);
     status.hidden = false; status.textContent = 'INCA-Analyse wird geladen …';
@@ -326,7 +332,7 @@ HZ.karten = (() => {
           const v = probe(d.rr, ti, lats[y], lons[x]);
           if (!(v >= 0.1)) continue;
           const schnee = probe(d.t2, ti, lats[y], lons[x]) <= SCHNEE_BIS;
-          const f = farbe(v, schnee ? STUFEN_SCHNEE : STUFEN_H);
+          const f = farbe(v, schnee ? STUFEN_SCHNEE : STUFEN_RADAR);
           if (f) img.data.set([f[0], f[1], f[2], 190], (y * RB + x) * 4);
         }
         ctx.putImageData(img, 0, 0);
