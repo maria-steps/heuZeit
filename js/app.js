@@ -89,7 +89,7 @@
     const n = anzahl(), m = maehStunde(), ende = einfahrStunde();
     const std = (n - 1) * 24 + ende - m;
     if (std <= 0) { e.innerHTML = '<strong>Bei 1 Heutag muss das Einfahren nach dem Mähen liegen.</strong>'; return; }
-    e.innerHTML = `${n} ${n === 1 ? 'Heutag' : 'Heutage'} = Mähen Tag 1 ab ${hh(m)} bis Einfahren fertig `
+    e.innerHTML = `${n} ${n === 1 ? 'Heutag' : 'Heutage'} = Mähen Tag 1 um ${hh(m)} bis Einfahren fertig `
       + `${n === 1 ? 'am selben Tag' : `Tag ${n}`} um ${hh(ende)} → <strong>${std} Stunden trocken</strong>${n > 1 ? ', Nächte inklusive' : ''}.`;
   }
   $('#einheit').addEventListener('change', () => {
@@ -149,13 +149,14 @@
     const fenster = ht
       ? HZ.heu.sucheHeutage(d.zeiten, r.trocken, n, start, einfahrStunde())
       : HZ.heu.sucheFenster(d.zeiten, r.trocken, stunden, start);
-    const bereiche = HZ.heu.vereinige(fenster);
+    // Heutage: Schraffur über die ganze Trockenphase; Stunden: wie gewählt
+    const bereiche = HZ.heu.vereinige(ht ? HZ.heu.trockenphasen(fenster, r.trocken) : fenster);
 
     $('#ergebnis').hidden = false;
     $('#ort-titel').textContent = `${gewaehlt.name}${gewaehlt.zusatz ? ' · ' + gewaehlt.zusatz : ''}`;
 
     const dauerText = ht ? `${n} ${n === 1 ? 'Heutag' : 'Heutagen'}` : `${stunden} Stunden`;
-    const startText = ht ? `(Mähen ab ${hh(start)}, Einfahren bis ${hh(einfahrStunde())})`
+    const startText = ht ? `(Mähen ${hh(start)}, Einfahren bis ${hh(einfahrStunde())})`
       : { '-1': 'mit beliebigem Beginn', 0: 'ab 00:00', 9: 'ab Vormittag (09:00)', 12: 'ab Mittag (12:00)', 18: 'ab Abend (18:00)' }[start];
     const f = $('#fenster');
     f.innerHTML = '';

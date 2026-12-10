@@ -46,10 +46,10 @@
 
         <div class="field" id="feld-maehen">
           <div class="row uhrzeiten">
-            <label>Mähen ab (Tag 1)<select id="maeh-von"></select></label>
+            <label>Mähen (Tag 1)<select id="maeh-von"></select></label>
             <label>Einfahren fertig bis (letzter Tag)<select id="einfahren-bis"></select></label>
           </div>
-          <p class="klein">Tipp: Beim Einfahren mindestens 2 Stunden Puffer einrechnen, weil die Modelle beim Zeitpunkt von Regen oft ein paar Stunden danebenliegen. Willst du um 18:00 fertig sein, wähle also 20:00.</p>
+          <p class="klein">Ab dem Mähzeitpunkt muss es bis zum Einfahren durchgehend trocken sein. Ist ein späterer Mähzeitpunkt für dich machbar, wähle den späteren. Tipp: Beim Einfahren mindestens 2 Stunden Puffer einrechnen, weil die Modelle beim Zeitpunkt von Regen oft ein paar Stunden danebenliegen. Willst du um 18:00 fertig sein, wähle also 20:00.</p>
         </div>
 
         <div class="field" id="feld-start" hidden>
@@ -285,10 +285,10 @@
         <h2>Wann gilt eine Stunde als trocken?</h2>
         <p>Eine Stunde zählt als trocken, wenn <strong>AROME und ICON-D2</strong> beide weniger als <strong>0,1 mm</strong> Niederschlag rechnen <em>und</em> weder ECMWF noch der C-LAEF-Median mehr als <strong>0,5 mm</strong> zeigen. Die zwei feinen Modelle zählen gleich, weil sie Schauer oft punktgenau, aber ein paar Kilometer oder eine Stunde daneben setzen. Nach dem Ende von AROME und ICON-D2 (ca. 2 Tage) entscheidet ECMWF. Ein Heuernte-Fenster muss über die ganze gewählte Dauer durchgehend trocken sein, Nächte inklusive:</p>
         <ul>
-          <li><strong>Heutage:</strong> Mähen am Tag 1 ab der gewählten Uhrzeit, Einfahren fertig am letzten Tag bis zur gewählten Uhrzeit (beides stündlich von 06:00 bis 22:00 wählbar, Standard 09:00 und 20:00). Beim Einfahren am besten mindestens 2 Stunden Puffer einrechnen. Beispiel: 3 Heutage ab 09:00 = Mähen am Montag um 9 Uhr bis Mittwoch 20 Uhr, also 59 Stunden trocken (nicht 72). 1 Heutag = Mähen und Einfahren am selben Tag. An den Tagen der Zeitumstellung zählt die Uhrzeit, nicht die Stundenzahl.</li>
+          <li><strong>Heutage:</strong> Mähen am Tag 1 zur gewählten Uhrzeit (ab da muss es trocken sein), Einfahren fertig am letzten Tag bis zur gewählten Uhrzeit (beides stündlich von 06:00 bis 22:00 wählbar, Standard 09:00 und 20:00). Beim Einfahren am besten mindestens 2 Stunden Puffer einrechnen. Beispiel: 3 Heutage ab 09:00 = Mähen am Montag um 9 Uhr bis Mittwoch 20 Uhr, also 59 Stunden trocken (nicht 72). 1 Heutag = Mähen und Einfahren am selben Tag. An den Tagen der Zeitumstellung zählt die Uhrzeit, nicht die Stundenzahl.</li>
           <li><strong>Stunden:</strong> freie Stundenzahl ab der gewählten Uhrzeit (bei „beliebig“ ab jeder vollen Stunde).</li>
         </ul>
-        <p>Im Meteogramm ist der ganze Zeitraum grün schraffiert, in dem die Bedingung erfüllt ist; mehrere passende Mähtage ergeben einen längeren grünen Bereich.</p>
+        <p>Im Meteogramm ist die ganze trockene Phase grün schraffiert, in der mindestens ein passendes Fenster liegt, also auch trockene Stunden vor dem Mähen und nach dem Einfahren. Mehrere passende Mähtage ergeben einen längeren grünen Bereich. Die Liste über dem Meteogramm nennt die einzelnen Fenster vom Mähen bis zum Einfahren.</p>
         <p>
         <p>Die Bewertung ist ein Hilfsmittel und ersetzt nicht den eigenen Blick auf Himmel, Wiese und Wetterbericht. Gewitter, Hagel und Regen in der Umgebung zeigen die Risikozeilen unter dem Meteogramm. Luftfeuchte, Tau, Wind und Verdunstung rechnet der Tab „Trocknung“ mit ein.</p>
 

@@ -106,6 +106,16 @@ HZ.heu = (() => {
     return fenster;
   }
 
+  // Schraffur: jedes Fenster auf die ganze umgebende Trockenphase erweitern (auch vor dem Mähen / nach dem Einfahren)
+  function trockenphasen(fenster, trocken) {
+    return fenster.map((f) => {
+      let a = f.i0, b = f.i1;
+      while (a > 0 && trocken[a - 1] === true) a--;
+      while (b < trocken.length && trocken[b] === true) b++;
+      return { ...f, i0: a, i1: b };
+    });
+  }
+
   // überlappende Fenster zu Bereichen zusammenfassen (für die Schraffur)
   function vereinige(fenster) {
     const out = [];
@@ -117,5 +127,5 @@ HZ.heu = (() => {
     return out;
   }
 
-  return { aufbereiten, sucheFenster, sucheHeutage, vereinige };
+  return { aufbereiten, sucheFenster, sucheHeutage, trockenphasen, vereinige };
 })();

@@ -93,7 +93,8 @@ Zwei Arten der Eingabe:
 - **Stunden**: freie Stundenzahl ab dem gewählten Beginn (beliebig, 00:00, 09:00, 12:00 oder 18:00; bei „beliebig“ zu jeder vollen Stunde).
 
 Jedes Fenster muss über die **ganze Dauer durchgehend trocken** sein.
-- Überlappende Fenster werden für die Schraffur zusammengefasst; bei „beliebig“ werden sie als Trockenphasen aufgelistet.
+- Schraffur: Bei **Heutagen** wird jedes passende Fenster auf die ganze umgebende **Trockenphase** erweitert (auch trockene Stunden vor dem Mähen und nach dem Einfahren); bei **Stunden** genau die Fenster. Überlappende Bereiche werden zusammengefasst. Die Liste nennt bei Heutagen die einzelnen Fenster Mähen → Einfahren, bei „beliebig“ die Trockenphasen.
+- Hinweis in der Oberfläche: ab dem Mähzeitpunkt muss es trocken sein; ist ein späterer Mähzeitpunkt machbar, den späteren wählen.
 - Luftfeuchte, Sonne, Tau und Wind fließen hier **noch nicht** ein (dafür ist der Tab „Trocknung“ da).
 
 ---
