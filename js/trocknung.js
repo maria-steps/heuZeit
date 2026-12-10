@@ -241,10 +241,25 @@ HZ.trocknung = (() => {
     const kopf = document.createElement('p');
     kopf.innerHTML = beste
       ? `<span class="ampel gruen"></span> <strong>Bester Mähtermin: ${zeitLabel(d.zeiten[beste.k.i0])}</strong>, einfahren ab ${zeitLabel(d.zeiten[beste.b.einfuhr])}.`
-      : '<span class="ampel rot"></span> <strong>Kein Mähtermin mit grüner Ampel</strong> in der Prognose. Gelbe Termine sind möglich, aber riskant.';
+      : '<span class="ampel rot"></span> <strong>Kein Mähtermin mit grüner Ampel</strong> in der Prognose.';
     box.appendChild(kopf);
 
-    for (const { k, b } of kand) {
+    // nur grüne Termine zeigen; die übrigen eingeklappt
+    const gruen = kand.filter((x) => x.b.ampel === 'gruen');
+    const rest = kand.filter((x) => x.b.ampel !== 'gruen');
+    let ziel = box;
+    const zeigeKand = (liste) => { for (const x of liste) zeigeEinen(x); };
+    zeigeKand(gruen);
+    if (rest.length) {
+      const det = document.createElement('details');
+      det.className = 'weitere-termine';
+      det.innerHTML = `<summary>${gruen.length ? 'Weitere' : 'Alle'} Mähtermine anzeigen (${rest.length}, gelb/rot/grau)</summary>`;
+      box.appendChild(det);
+      ziel = det;
+      zeigeKand(rest);
+    }
+
+    function zeigeEinen({ k, b }) {
       const c = document.createElement('div');
       c.className = `kandidat a-${b.ampel}`;
       const t0 = d.zeiten[k.i0];
@@ -274,7 +289,7 @@ HZ.trocknung = (() => {
         }
         c.appendChild(ul);
       }
-      box.appendChild(c);
+      ziel.appendChild(c);
     }
   }
 
