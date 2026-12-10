@@ -10,7 +10,7 @@ HZ.meteogramm = (() => {
     wolken: 206, wolkenH: 60,
     rr: 270, rrH: 100,
     risiko: 376, risikoZeile: 20,
-    achse: 520, gesamt: 538,
+    achse: 540, gesamt: 558,
   };
   const FARBE = {
     nacht: '#e8ecf3', tag: '#fff9db', sonne: '#ffd43b',
@@ -82,6 +82,12 @@ HZ.meteogramm = (() => {
         }),
       },
       { name: '30 km', s: d.zeiten.map((_, i) => stufeRR(d.umkreis ? d.umkreis[i] : null)) },
+      {
+        name: 'Zugbahn', s: d.zeiten.map((_, i) => {
+          const z = d.stromauf && d.stromauf[i];
+          return z ? RK.wahrscheinlichkeitStufen.filter((g) => z.p >= g).length : null;
+        }),
+      },
       { name: 'Gewitter', s: d.zeiten.map((_, i) => stufeKonv(c, i, RK.gewitter)) },
       { name: 'Hagel', s: d.zeiten.map((_, i) => stufeKonv(c, i, RK.hagel)) },
     ];
@@ -240,6 +246,7 @@ HZ.meteogramm = (() => {
     const fang = el('rect', { x: L, y: 0, width: n * PX, height: Y.gesamt, fill: 'transparent' }, svg);
     const f1 = (v, e = '') => (v == null ? '–' : `${(+v).toFixed(1).replace('.', ',')}${e}`);
     const STUFE = ['–', 'gering', 'mittel', 'hoch'];
+    const himmel = (g) => ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'][Math.round(g / 45) % 8];
     const c = daten.claef;
     const risikoText = (i) => {
       const mm = (m) => (m && m.rr ? f1(m.rr[i]) : '–');
@@ -248,6 +255,11 @@ HZ.meteogramm = (() => {
       return `Regen ICON/AROME/ECMWF: ${mm(daten.icon)} / ${mm(daten.arome)} / ${mm(daten.ecmwf)} mm<br>`
         + (c && c.tp_p90 && c.tp_p90[i] != null ? `C-LAEF Regen: ${f1(c.tp_p50[i])} (p50) bis ${f1(c.tp_p90[i])} mm (p90)<br>` : '')
         + `Umkreis 30 km: ${daten.umkreis && daten.umkreis[i] != null ? 'bis ' + f1(daten.umkreis[i], ' mm') : 'k. A.'}<br>`
+        + (daten.stromauf && daten.stromauf[i] ? (() => {
+          const w = daten.stromauf[i];
+          return `Stromaufwärts: ${Math.round(w.p * 100)} % Regen <span class="klein">(${w.ja} von ${w.alle} Punkten×Modellen; `
+            + (w.ganz ? `700-hPa-Wind schwach, ganzer Umkreis)` : `700-hPa-Wind aus ${himmel(w.dir)} ${w.dir}°, ${w.spd} km/h)`) + '</span><br>';
+        })() : '')
         + `Gewitter: ${st(z.Gewitter)} · Hagel: ${st(z.Hagel)}`
         + (c && c.cape_p90 && c.cape_p90[i] != null ? ` <span class="klein">(CAPE ${Math.round(c.cape_p50[i] || 0)}–${Math.round(c.cape_p90[i] || 0)} J/kg)</span>` : '')
         + '<br>';

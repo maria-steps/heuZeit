@@ -46,6 +46,10 @@ HZ.config = {
     // Hagel (grobe Abschätzung): viel CAPE und kräftiger Schauer
     hagel: [{ cape90: 1000, rr90: 2 }, { cape90: 1500, rr90: 3 }, { cape50: 1500, rr90: 5 }],
     farben: ['#ffe066', '#ff922b', '#e03131'],
+    // Stromaufwärts: Umkreispunkte im Kegel ±kegelGrad um die Herkunftsrichtung des 700-hPa-Winds
+    kegelGrad: 60,
+    windSchwach: 10,                     // km/h: darunter keine klare Zugrichtung -> ganzer Umkreis
+    wahrscheinlichkeitStufen: [0.1, 0.3, 0.6],  // Anteil Punkte×Modelle mit Regen >= rrStufen[0]: gelb / orange / rot
   },
 
   // Nummer des Bundeslands auf www.geosphere.at (Link .../de#cut=N öffnet die Prognose dafür)
