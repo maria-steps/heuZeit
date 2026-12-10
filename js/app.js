@@ -154,6 +154,7 @@
 
     HZ.meteogramm.zeichne($('#meteogramm'), d, r, bereiche, $('#tooltip'));
     try { HZ.trocknung.aktualisiere(d, r); } catch (e) { console.error(e); }
+    if (gewaehlt) HZ.ausblick.aktualisiere(d, gewaehlt);
     if (gewaehlt) wettertext(gewaehlt);
 
     const ref = (s) => (s ? zeitLabel(Date.parse(s)) : '–');
