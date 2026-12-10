@@ -179,7 +179,6 @@ button { font: inherit; cursor: pointer; }
 .ausblick-tag .ampel { width: 16px; height: 16px; margin: 3px 0; }
 .ausblick-tag .at-temp { font-weight: 700; font-size: .95rem; white-space: nowrap; }
 .ausblick-tag .at-max { font-weight: 400; font-size: .7rem; color: var(--grau); }
-.ausblick-tag .at-spanne { color: var(--grau); font-size: .7rem; }
 .legende-box { margin-top: 8px; }
 .legende-box summary { display: inline-block; cursor: pointer; list-style: none; padding: 4px 12px; border: 1px solid var(--rand); border-radius: 6px; background: var(--karte); font-size: .85rem; }
 .legende-box summary::-webkit-details-marker { display: none; }

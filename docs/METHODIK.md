@@ -161,7 +161,7 @@ Gezeigt werden nur grüne Mähtermine; die übrigen sind eingeklappt. CAPE und B
 Für jeden Tag nach dem letzten Tag des Meteogramms, solange das ECMWF-Ensemble reicht:
 
 - **Regenwahrscheinlichkeit** = Anteil der 51 Läufe mit Tagessumme **≥ 0,5 mm**.
-- **max.** = Median der Tageshöchsttemperatur über alle Läufe; darunter die Spanne von 10 % bis 90 % der Läufe.
+- **max.** = Median der Tageshöchsttemperatur über alle Läufe.
 - **Ampel**: grün bei Regenwahrscheinlichkeit < 15 % **und** max. ≥ 20 °C · gelb bei ≤ 30 % **und** max. > 15 °C · sonst rot.
 
 ---
