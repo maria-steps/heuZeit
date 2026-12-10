@@ -14,9 +14,14 @@ HZ.trocknung = (() => {
   const tagKey = (ms) => { const t = teile(ms); return `${t.tag}.${t.monat}`; };
 
   // ---------- Einstellungen ----------
-  const STANDARD = { verfahren: 'warm', arbeit: 3, puffer: 3 };
+  const STANDARD = { verfahren: 'warm', arbeit: 2, puffer: 2, v: 2 };
   function einstellungen() {
-    try { return { ...STANDARD, ...JSON.parse(localStorage.getItem('hz:trocknung') || '{}') }; } catch (e) { return { ...STANDARD }; }
+    try {
+      const alt = JSON.parse(localStorage.getItem('hz:trocknung') || '{}');
+      // ältere Speicherstände (Standard 3/3): nur das Verfahren übernehmen
+      if (alt.v !== STANDARD.v) return { ...STANDARD, ...(alt.verfahren ? { verfahren: alt.verfahren } : {}) };
+      return { ...STANDARD, ...alt };
+    } catch (e) { return { ...STANDARD }; }
   }
   function speichere(e) { try { localStorage.setItem('hz:trocknung', JSON.stringify(e)); } catch (x) { /* egal */ } }
 
@@ -308,7 +313,7 @@ HZ.trocknung = (() => {
     for (const [key, v] of Object.entries(C.trocknung.verfahren)) {
       const l = document.createElement('label');
       l.innerHTML = `<input type="radio" name="verfahren" value="${key}"> `;
-      l.appendChild(document.createTextNode(`${v.name} (${String(v.ziel).replace('.', ',')} mm)`));
+      l.appendChild(document.createTextNode(v.name));
       wahl.appendChild(l);
     }
     const sel = wahl.querySelector(`input[value="${e.verfahren}"]`) || wahl.querySelector('input');
@@ -317,6 +322,7 @@ HZ.trocknung = (() => {
     $('#trocknung-puffer').value = e.puffer;
     const neu = () => {
       const x = {
+        v: STANDARD.v,
         verfahren: wahl.querySelector('input:checked').value,
         arbeit: Math.max(1, Math.min(12, parseInt($('#trocknung-arbeit').value, 10) || STANDARD.arbeit)),
         puffer: Math.max(0, Math.min(24, parseInt($('#trocknung-puffer').value, 10) || 0)),
