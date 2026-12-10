@@ -246,7 +246,7 @@
         </ul>
 
         <h2>Wann gilt eine Stunde als trocken?</h2>
-        <p>Eine Stunde zählt als trocken, wenn das Hauptmodell weniger als <strong>0,1 mm</strong> Niederschlag rechnet <em>und</em> kein anderes Modell (ICON-D2, ECMWF, C-LAEF-Median) mehr als <strong>0,5 mm</strong> zeigt. Ein Heuernte-Fenster beginnt zur gewählten Uhrzeit (bei „beliebig“ zu jeder vollen Stunde) und muss über die ganze gewählte Dauer durchgehend trocken sein.</p>
+        <p>Eine Stunde zählt als trocken, wenn <strong>AROME und ICON-D2</strong> beide weniger als <strong>0,1 mm</strong> Niederschlag rechnen <em>und</em> weder ECMWF noch der C-LAEF-Median mehr als <strong>0,5 mm</strong> zeigen. Die zwei feinen Modelle zählen gleich, weil sie Schauer oft punktgenau, aber ein paar Kilometer oder eine Stunde daneben setzen. Nach dem Ende von AROME und ICON-D2 (ca. 2 Tage) entscheidet ECMWF. Ein Heuernte-Fenster beginnt zur gewählten Uhrzeit (bei „beliebig“ zu jeder vollen Stunde) und muss über die ganze gewählte Dauer durchgehend trocken sein.</p>
         <p>Die Bewertung ist ein Hilfsmittel und ersetzt nicht den eigenen Blick auf Himmel, Wiese und Wetterbericht. Luftfeuchte, Tau, Wind, Gewitterrisiko und Regen windaufwärts werden in einer späteren Version berücksichtigt.</p>
 
         <h2>Tab „Trocknung“: so wird gerechnet</h2>
@@ -274,7 +274,7 @@
           <thead><tr><th>Kriterium</th><th>Grün</th><th>Gelb</th><th>Rot</th><th>Basis</th></tr></thead>
           <tbody>
             <tr><td>Trocknungsbilanz (Verdunstung ab Mähen)</td><td>Ziel erreicht: 9,5 / 12 / 16,5 mm je Verfahren</td><td>–</td><td>Ziel in der Prognose nicht erreicht (grau: Prognose zu kurz)</td><td>[B] DWD: 40 % Wasser = 9,5 mm, 20 % Wasser = 16,5 mm; 12 mm [A]</td></tr>
-            <tr><td>Regen auf dem Schnittgut (Hauptmodell)</td><td>kein Regen ab 0,1 mm/h</td><td>Regenereignis unter 0,5 mm</td><td>Regenereignis ab 0,5 mm</td><td>[B] DWD: unter 0,5 mm/Tag bremst kaum; Gumpenstein: über 5 mm mehr Rohasche</td></tr>
+            <tr><td>Regen auf dem Schnittgut (AROME oder ICON-D2)</td><td>kein Regen ab 0,1 mm/h</td><td>Regenereignis unter 0,5 mm</td><td>Regenereignis ab 0,5 mm</td><td>[B] DWD: unter 0,5 mm/Tag bremst kaum; Gumpenstein: über 5 mm mehr Rohasche</td></tr>
             <tr><td>Regen beim Einfahren und im Puffer</td><td>kein Regen ab 0,1 mm/h</td><td>Puffer reicht über das Prognoseende</td><td>Regen ab 0,1 mm/h</td><td>[A] Puffer für Fehler bei der Uhrzeit von Regen</td></tr>
             <tr><td>Regen in anderen Modellen / Ensemble</td><td>höchstens 0,5 mm/h</td><td>ICON-D2, ECMWF oder C-LAEF 90 % über 0,5 mm/h</td><td>–</td><td>[A]</td></tr>
             <tr><td>Luftfeuchte beim Einfahren</td><td colspan="3">Einfahren erst, wenn sie unter dem Grenzwert liegt: Warmbelüftung 70 %, Kaltbelüftung/Ballen 65 %, Bodenheu 57 %</td><td>[B] DWD: über 57 % nicht unter 20 % Wasser, über 66 % nicht unter 25 %; Agroscope: lagerfähig erst unter 45–50 %</td></tr>

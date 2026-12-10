@@ -63,7 +63,7 @@ HZ.trocknung = (() => {
       bil += et;
 
       // Regen: kleine Ereignisse ignorieren, größere doppelt abziehen, starke setzen zurück
-      const rr = r.rr[i] || 0;
+      const rr = r.rrRegen[i] || 0;
       if (rr >= C.trockenHauptmodell) {
         ev.summe += rr; ev.stunden++;
         const abzug = ev.summe < P.regenIgnorieren ? 0 : P.regenFaktor * ev.summe;
@@ -109,19 +109,19 @@ HZ.trocknung = (() => {
     const bis = Math.min(n, pufferEnde);
     const feld = s.einfuhr - k.i0;
 
-    // Regen Hauptmodell: auf dem Schnittgut und beim Einfahren / im Puffer
+    // Regen AROME oder ICON-D2 (sonst ECMWF): auf dem Schnittgut und beim Einfahren / im Puffer
     let ev = 0, evStart = null;
     for (let i = k.i0; i <= Math.min(n, ende); i++) {
-      const rr = i < ende ? r.rr[i] || 0 : 0;
+      const rr = i < ende ? r.rrRegen[i] || 0 : 0;
       if (rr >= C.trockenHauptmodell) { if (evStart == null) evStart = i; ev += rr; continue; }
       if (evStart != null) {
-        if (ev >= P.regenIgnorieren) add('rot', `Regen auf dem Schnittgut: ${f1(ev)} mm ab ${z(evStart)} (Hauptmodell).`);
+        if (ev >= P.regenIgnorieren) add('rot', `Regen auf dem Schnittgut: ${f1(ev)} mm ab ${z(evStart)} (AROME/ICON-D2).`);
         else add('gelb', `Etwas Regen auf dem Schnittgut: ${f1(ev)} mm ab ${z(evStart)}.`);
       }
       ev = 0; evStart = null;
     }
     for (let i = ende; i < bis; i++) {
-      if ((r.rr[i] || 0) >= C.trockenHauptmodell) { add('rot', `Regen schon ${i - ende + 1} h nach dem Einfahren (${z(i)}), Puffer zu knapp.`); break; }
+      if ((r.rrRegen[i] || 0) >= C.trockenHauptmodell) { add('rot', `Regen schon ${i - ende + 1} h nach dem Einfahren (${z(i)}), Puffer zu knapp.`); break; }
     }
     if (pufferEnde > n) add('gelb', 'Der Puffer nach dem Einfahren reicht über das Ende der Prognose hinaus.');
 
@@ -134,7 +134,7 @@ HZ.trocknung = (() => {
     let capeMax = 0, iC = null, regenSignal = false;
     for (let i = k.i0; i < bis; i++) {
       if ((r.cape[i] || 0) > capeMax) { capeMax = r.cape[i]; iC = i; }
-      if ((r.rrAndereMax[i] || 0) >= 0.1 || (r.rr[i] || 0) >= 0.1) regenSignal = true;
+      if ((r.rrAndereMax[i] || 0) >= 0.1 || (r.rrRegen[i] || 0) >= 0.1) regenSignal = true;
     }
     if (capeMax >= P.capeRot && regenSignal) add('rot', `Gewittergefahr: CAPE ${Math.round(capeMax)} J/kg (${z(iC)}) und Regen in mindestens einem Modell.`);
     else if (capeMax >= P.capeGelb) add('gelb', `Gewitterneigung: CAPE bis ${Math.round(capeMax)} J/kg (${z(iC)}).`);
@@ -214,7 +214,7 @@ HZ.trocknung = (() => {
     }
     // Regen: Hauptmodell (blau) und Risiko anderer Modelle (hellblau)
     for (let i = b.i0; i < i1; i++) {
-      const a = r.rrAndereMax[i] || 0, m = r.rr[i] || 0;
+      const a = r.rrAndereMax[i] || 0, m = r.rrRegen[i] || 0;
       if (a >= 0.1) el('rect', { x: xs(i) + 1, y: OBEN + H - Math.min(1, a / 2) * H * 0.6, width: PX - 2, height: Math.min(1, a / 2) * H * 0.6, fill: '#a5d8ff' }, svg);
       if (m >= 0.1) el('rect', { x: xs(i) + 1.5, y: OBEN + H - Math.min(1, m / 2) * H * 0.6, width: PX - 3, height: Math.min(1, m / 2) * H * 0.6, fill: '#1c7ed6' }, svg);
     }

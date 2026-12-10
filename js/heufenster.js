@@ -22,7 +22,7 @@ HZ.heu = (() => {
     const g = (m, k, i) => (m && m[k] ? m[k][i] : null);
     const r = {
       quelle: [], t: [], rr: [], schnee: [], rf: [], tMin: [], tMax: [], rrMin: [], rrMax: [],
-      sonne: [], hoch: [], mittel: [], tief: [], trocken: [],
+      sonne: [], hoch: [], mittel: [], tief: [], trocken: [], rrRegen: [],
       et0: [], td: [], cape: [], boeen: [], rrAndereMax: [],
     };
     for (let i = 0; i < n; i++) {
@@ -54,11 +54,12 @@ HZ.heu = (() => {
       // Wolkenschichten: ICON-D2, sonst ECMWF
       for (const k of ['hoch', 'mittel', 'tief']) r[k].push(g(I, k, i) ?? g(E, k, i));
 
-      // trocken?
-      const haupt = r.rr[i];
+      // trocken? Regen zählt, wenn AROME oder ICON-D2 ihn rechnen (Schauer liegen in beiden oft daneben);
+      // ohne beide das Ersatz-Hauptmodell (ECMWF)
+      const fein = da(g(A, 'rr', i), g(I, 'rr', i));
+      const haupt = fein.length ? Math.max(...fein) : r.rr[i];
+      r.rrRegen.push(haupt);
       const andere = da(
-        quelle !== 'arome' ? g(A, 'rr', i) : null,
-        quelle !== 'icon' ? g(I, 'rr', i) : null,
         quelle !== 'ecmwf' ? g(E, 'rr', i) : null,
         g(L, 'tp_p50', i),
       );
