@@ -74,25 +74,28 @@
           <h3>Meteogramm</h3>
           <div class="chart-scroll"><div id="meteogramm"></div></div>
           <div id="tooltip" class="tooltip" hidden></div>
-          <ul class="legende">
-            <li><i class="lg lg-arome"></i>Temperatur AROME (Hauptmodell)</li>
-            <li><i class="lg lg-rf"></i>relative Luftfeuchte (rechte Achse)</li>
-            <li><i class="lg lg-fallback"></i>Temperatur ECMWF (nach Ende von AROME)</li>
-            <li><i class="lg lg-tband"></i>Spannbreite übrige Modelle</li>
-            <li><i class="lg lg-rain"></i>Regen Hauptmodell</li>
-            <li><i class="lg lg-schnee"></i>Schnee Hauptmodell</li>
-            <li><i class="lg lg-rband"></i>Niederschlag Spannbreite aller Modelle</li>
-            <li><i class="lg lg-wolke"></i>Wolken (hoch / mittel / tief)</li>
-            <li><i class="lg lg-sonne"></i>Sonnenschein</li>
-            <li><i class="lg lg-fenster"></i>mögliches Heuernte-Fenster</li>
-          </ul>
-          <ul class="legende">
-            <li><i class="lg" style="background:#8ce99a"></i>kaum Risiko</li>
-            <li><i class="lg" style="background:#ffe066"></i>geringes Risiko</li>
-            <li><i class="lg" style="background:#ff922b"></i>mittleres Risiko</li>
-            <li><i class="lg" style="background:#e03131"></i>hohes Risiko</li>
-            <li><i class="lg" style="background:#f1f3f5"></i>keine Daten</li>
-          </ul>
+          <details class="legende-box">
+            <summary>Legende</summary>
+            <ul class="legende">
+              <li><i class="lg lg-arome"></i>Temperatur AROME (Hauptmodell)</li>
+              <li><i class="lg lg-rf"></i>relative Luftfeuchte (rechte Achse)</li>
+              <li><i class="lg lg-fallback"></i>Temperatur ECMWF (nach Ende von AROME)</li>
+              <li><i class="lg lg-tband"></i>Spannbreite übrige Modelle</li>
+              <li><i class="lg lg-rain"></i>Regen Hauptmodell</li>
+              <li><i class="lg lg-schnee"></i>Schnee Hauptmodell</li>
+              <li><i class="lg lg-rband"></i>Niederschlag Spannbreite aller Modelle</li>
+              <li><i class="lg lg-wolke"></i>Wolken (hoch / mittel / tief)</li>
+              <li><i class="lg lg-sonne"></i>Sonnenschein</li>
+              <li><i class="lg lg-fenster"></i>mögliches Heuernte-Fenster</li>
+            </ul>
+            <ul class="legende">
+              <li><i class="lg" style="background:#8ce99a"></i>kaum Risiko</li>
+              <li><i class="lg" style="background:#ffe066"></i>geringes Risiko</li>
+              <li><i class="lg" style="background:#ff922b"></i>mittleres Risiko</li>
+              <li><i class="lg" style="background:#e03131"></i>hohes Risiko</li>
+              <li><i class="lg" style="background:#f1f3f5"></i>keine Daten</li>
+            </ul>
+          </details>
           <p id="modellstand" class="klein"></p>
         </div>
         <div id="ausblick" class="card" hidden>
