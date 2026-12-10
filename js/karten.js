@@ -37,21 +37,25 @@ HZ.karten = (() => {
   }
 
   // ---------- Zeitleiste mit Abspielknopf ----------
-  function zeitleiste(el, anzahl, label, beiWechsel, start = anzahl - 1) {
+  // auto: Animation läuft sofort (ab dem ersten Bild), am letzten Bild kurze Pause
+  function zeitleiste(el, anzahl, label, beiWechsel, start = anzahl - 1, auto = false) {
     el.innerHTML = `<button type="button" class="play" title="Abspielen">▶</button>
       <input type="range" min="0" max="${anzahl - 1}" value="${start}">
       <span class="zeitlabel"></span>`;
     const r = el.querySelector('input'), b = el.querySelector('button'), lab = el.querySelector('.zeitlabel');
     let timer = null;
     const setze = (i) => { r.value = i; lab.textContent = label(i); beiWechsel(i); };
-    r.addEventListener('input', () => setze(+r.value));
-    b.addEventListener('click', () => {
-      if (timer) { clearInterval(timer); timer = null; b.textContent = '▶'; return; }
-      b.textContent = '❚❚';
-      timer = setInterval(() => setze((+r.value + 1) % anzahl), 600);
-    });
-    setze(start);
-    return { setze, index: () => +r.value, stop: () => { clearInterval(timer); timer = null; } };
+    const schritt = () => {
+      const i = (+r.value + 1) % anzahl;
+      setze(i);
+      timer = setTimeout(schritt, i === anzahl - 1 ? 1800 : 600);
+    };
+    const stop = () => { clearTimeout(timer); timer = null; b.textContent = '▶'; };
+    const los = () => { b.textContent = '❚❚'; timer = setTimeout(schritt, 600); };
+    r.addEventListener('input', () => { stop(); setze(+r.value); });
+    b.addEventListener('click', () => (timer ? stop() : los()));
+    if (auto && anzahl > 1) { setze(0); los(); } else setze(start);
+    return { setze, index: () => +r.value, stop };
   }
 
   // ---------- Sonnenhöhe (für Tag/Nacht beim Satellitenbild) ----------
@@ -96,7 +100,7 @@ HZ.karten = (() => {
     ortMarker(k);
     zeitleiste(document.getElementById('zeit-sat'), zeiten.length,
       (i) => `${fmtZeit(zeiten[i])} · ${bilder[i].tag ? 'sichtbar (VIS)' : 'Infrarot (IR)'}`,
-      (i) => overlay.setUrl(bilder[i].src));
+      (i) => overlay.setUrl(bilder[i].src), zeiten.length - 1, true);
     return k;
   }
 
@@ -122,7 +126,7 @@ HZ.karten = (() => {
     zeitleiste(document.getElementById('zeit-radar'), frames.length, (i) => fmtZeit(frames[i].time * 1000), (i) => {
       if (aktiv) aktiv.setOpacity(0);
       aktiv = ebenen[i]; aktiv.setOpacity(0.8);
-    });
+    }, frames.length - 1, true);
     return k;
   }
 
@@ -293,7 +297,7 @@ HZ.karten = (() => {
       });
       status.hidden = true;
       zeitleiste(document.getElementById('zeit-inca'), bilder.length,
-        (i) => `Stunde bis ${fmtZeit(d.zeiten[d.idx[i]])}`, (i) => ov.setUrl(bilder[i]));
+        (i) => `Stunde bis ${fmtZeit(d.zeiten[d.idx[i]])}`, (i) => ov.setUrl(bilder[i]), bilder.length - 1, true);
     }).catch((e) => {
       console.error(e);
       status.hidden = false; status.textContent = `INCA-Analyse derzeit nicht verfügbar (${e.message}).`;
