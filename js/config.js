@@ -37,6 +37,17 @@ HZ.config = {
     risikoAndere: 0.5,               // anderes Modell oder C-LAEF p90 über diesem Wert (mm/h): gelb
   },
 
+  // Risikozeilen unter dem Meteogramm
+  risiko: {
+    umkreisRinge: [[15, 8], [30, 12]],   // [km, Punkte]: Mittelpunkt + Ringe = 21 Punkte
+    rrStufen: [0.1, 0.5, 2],             // mm/h: ab hier gelb / orange / rot
+    // Gewitter aus C-LAEF: CAPE (J/kg) zusammen mit Niederschlag p90 (mm/h)
+    gewitter: [{ cape90: 300, rr90: 0.2 }, { cape90: 1000, rr90: 0.5 }, { cape50: 1000, rr90: 1 }],
+    // Hagel (grobe Abschätzung): viel CAPE und kräftiger Schauer
+    hagel: [{ cape90: 1000, rr90: 2 }, { cape90: 1500, rr90: 3 }, { cape50: 1500, rr90: 5 }],
+    farben: ['#ffe066', '#ff922b', '#e03131'],
+  },
+
   // Nummer des Bundeslands auf www.geosphere.at (Link .../de#cut=N öffnet die Prognose dafür)
   geosphereBundesland: {
     Wien: 1, Burgenland: 2, 'Niederösterreich': 3, 'Oberösterreich': 4, Steiermark: 5,

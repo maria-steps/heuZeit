@@ -109,6 +109,49 @@ HZ.api = (() => {
     return out;
   }
 
+  // ---------- Umkreis (30 km): Niederschlag an 21 Punkten, Maximum je Stunde ----------
+  function umkreisPunkte(lat, lon) {
+    const pts = [[lat, lon]];
+    for (const [km, n] of C.risiko.umkreisRinge) {
+      for (let k = 0; k < n; k++) {
+        const a = (2 * Math.PI * k) / n;
+        pts.push([lat + (km / 111.2) * Math.cos(a), lon + (km / (111.2 * Math.cos((lat * Math.PI) / 180))) * Math.sin(a)]);
+      }
+    }
+    return pts;
+  }
+  async function holeUmkreis(lat, lon, testDatum) {
+    const pts = umkreisPunkte(lat, lon);
+    const la = pts.map((p) => p[0].toFixed(3)).join(','), lo = pts.map((p) => p[1].toFixed(3)).join(',');
+    const u = testDatum
+      ? `${C.api.openMeteoArchiv}?latitude=${la}&longitude=${lo}&hourly=precipitation&models=icon_d2,ecmwf_ifs,geosphere_arome_austria`
+        + `&start_date=${testDatum}&end_date=${new Date(Date.parse(testDatum) + C.prognoseTage * 86400e3).toISOString().slice(0, 10)}&timezone=GMT&timeformat=unixtime`
+      : `${C.api.openMeteo}?latitude=${la}&longitude=${lo}&hourly=precipitation&models=icon_d2,ecmwf_ifs`
+        + `&forecast_days=${C.prognoseTage + 1}&timezone=GMT&timeformat=unixtime`;
+    const max = new Map();
+    const merke = (t, v) => { if (v != null && v > (max.get(t) ?? -1)) max.set(t, v); };
+    const [om, arome] = await Promise.allSettled([
+      holeJson(u),
+      testDatum ? Promise.reject(new Error('Testmodus'))
+        : holeJson(`${C.api.geosphere}/${C.api.aromeDataset}?${pts.map((p) => `lat_lon=${p[0].toFixed(4)},${p[1].toFixed(4)}`).join('&')}&parameters=tp&output_format=geojson`),
+    ]);
+    if (om.status === 'fulfilled') {
+      for (const ort of [].concat(om.value)) {
+        const h = ort.hourly || {};
+        for (const [k, reihe] of Object.entries(h)) {
+          if (!k.startsWith('precipitation')) continue;
+          reihe.forEach((v, i) => merke(h.time[i] * 1000, v));
+        }
+      }
+    }
+    if (arome.status === 'fulfilled') {
+      const zeiten = arome.value.timestamps.map((s) => Date.parse(s));
+      for (const f of arome.value.features) stundenwerte(f.properties.parameters.tp.data).forEach((v, i) => merke(zeiten[i], v));
+    }
+    if (!max.size) throw new Error('keine Daten');
+    return { max, punkte: pts.length };
+  }
+
   // INCA-Analyse (Radar + Stationen): stündlicher Niederschlag der 24 h vor Prognosebeginn
   async function holeIncaVorregen(lat, lon, start) {
     const iso = (t) => new Date(t).toISOString().slice(0, 16);
@@ -124,7 +167,7 @@ HZ.api = (() => {
   // ---------- alles zusammen ----------
   // testDatum (JJJJ-MM-TT): statt aktueller Prognose archivierte Vorhersagen ab diesem Tag
   async function holePrognose(lat, lon, testDatum = null) {
-    const key = `hz3:${lat.toFixed(3)},${lon.toFixed(3)},${testDatum || 'live'}`;
+    const key = `hz4:${lat.toFixed(3)},${lon.toFixed(3)},${testDatum || 'live'}`;
     try {
       const c = JSON.parse(sessionStorage.getItem(key) || 'null');
       if (c && Date.now() - c.geholt < C.cacheMinuten * 60e3) return c;
@@ -133,11 +176,12 @@ HZ.api = (() => {
     const leer = Promise.reject(new Error('im Testmodus nicht verfügbar'));
     leer.catch(() => {});
     const start = testDatum ? Date.parse(testDatum) : vollStunde(Date.now());
-    const [om, arome, claef, inca] = await Promise.allSettled([
+    const [om, arome, claef, inca, umkreis] = await Promise.allSettled([
       holeOpenMeteo(lat, lon, testDatum),
       testDatum ? leer : holeGeosphere(C.api.aromeDataset, ['2t', '2r', 'tp', 'sf', 'sund', 'tcc', 'cape', '10fg'], lat, lon),
-      testDatum ? leer : holeGeosphere(C.api.claefDataset, ['2t_p10', '2t_p50', '2t_p90', 'tp_p10', 'tp_p50', 'tp_p90', 'sf_p50', 'sund_p50'], lat, lon),
+      testDatum ? leer : holeGeosphere(C.api.claefDataset, ['2t_p10', '2t_p50', '2t_p90', 'tp_p10', 'tp_p50', 'tp_p90', 'sf_p50', 'sund_p50', 'cape_p50', 'cape_p90', '10fg_p90'], lat, lon),
       holeIncaVorregen(lat, lon, start),
+      holeUmkreis(lat, lon, testDatum),
     ]);
     if (om.status !== 'fulfilled') throw new Error('Open-Meteo nicht erreichbar: ' + om.reason.message);
 
@@ -208,9 +252,13 @@ HZ.api = (() => {
     if (claef.status === 'fulfilled') {
       const c = claef.value;
       daten.claef = { referenz: c.referenz };
-      for (const k of ['2t_p10', '2t_p50', '2t_p90', 'sund_p50']) daten.claef[k] = aufRaster(zeiten, c.zeiten, c[k]);
+      for (const k of ['2t_p10', '2t_p50', '2t_p90', 'sund_p50', 'cape_p50', 'cape_p90', '10fg_p90']) daten.claef[k] = aufRaster(zeiten, c.zeiten, c[k]);
       for (const k of ['tp_p10', 'tp_p50', 'tp_p90', 'sf_p50']) daten.claef[k] = aufRaster(zeiten, c.zeiten, stundenwerte(c[k]));
     } else if (!testDatum) daten.fehler.push('C-LAEF (GeoSphere) nicht verfügbar: ' + claef.reason.message);
+
+    if (umkreis.status === 'fulfilled') {
+      daten.umkreis = zeiten.map((t) => umkreis.value.max.get(t) ?? null);
+    } else daten.fehler.push('Niederschlag im Umkreis nicht verfügbar: ' + umkreis.reason.message);
 
     try { sessionStorage.setItem(key, JSON.stringify(daten)); } catch (e) { /* voll */ }
     return daten;

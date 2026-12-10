@@ -1,4 +1,4 @@
-// Meteogramm als SVG: Wolken, Sonne, Temperatur, Niederschlag, Heuernte-Fenster
+// Meteogramm als SVG: Wolken, Sonne, Temperatur, Niederschlag, Heuernte-Fenster, Risikozeilen
 HZ.meteogramm = (() => {
   const { teile, tagLabel, zeitLabel } = HZ.zeit;
   const NS = 'http://www.w3.org/2000/svg';
@@ -9,7 +9,8 @@ HZ.meteogramm = (() => {
     temp: 28, tempH: 170,
     wolken: 206, wolkenH: 60,
     rr: 270, rrH: 100,
-    achse: 374, gesamt: 392,
+    risiko: 376, risikoZeile: 20,
+    achse: 520, gesamt: 538,
   };
   const FARBE = {
     nacht: '#e8ecf3', tag: '#fff9db', sonne: '#ffd43b',
@@ -52,6 +53,38 @@ HZ.meteogramm = (() => {
     unten.forEach((u, i) => (u != null && oben[i] != null ? seg.push(i) : schliessen()));
     schliessen();
     return d;
+  }
+
+  // ---------- Risikozeilen: Stufe 0 (nichts) bis 3 (rot) je Stunde ----------
+  const RK = HZ.config.risiko;
+  const stufeRR = (v) => (v == null ? null : RK.rrStufen.filter((g) => v >= g).length);
+  function stufeKonv(c, i, regeln) {
+    if (!c || c.cape_p90 == null || c.cape_p90[i] == null) return null;
+    const p50 = c.cape_p50[i] || 0, p90 = c.cape_p90[i] || 0, rr90 = (c.tp_p90 && c.tp_p90[i]) || 0;
+    let s = 0;
+    regeln.forEach((g, k) => {
+      if ((g.cape50 == null || p50 >= g.cape50) && (g.cape90 == null || p90 >= g.cape90) && rr90 >= g.rr90) s = k + 1;
+    });
+    return s;
+  }
+  function risikoZeilen(d) {
+    const c = d.claef;
+    const rr = (m) => d.zeiten.map((_, i) => stufeRR(m && m.rr ? m.rr[i] : null));
+    return [
+      { name: 'ICON-D2', s: rr(d.icon) },
+      { name: 'AROME', s: rr(d.arome) },
+      { name: 'ECMWF', s: rr(d.ecmwf) },
+      {
+        name: 'C-LAEF', s: d.zeiten.map((_, i) => {
+          if (!c || !c.tp_p90 || c.tp_p90[i] == null) return null;
+          const p50 = c.tp_p50[i] || 0, p90 = c.tp_p90[i] || 0;
+          return Math.max(stufeRR(p50), stufeRR(p90) - 1, p90 >= RK.rrStufen[0] ? 1 : 0);
+        }),
+      },
+      { name: '30 km', s: d.zeiten.map((_, i) => stufeRR(d.umkreis ? d.umkreis[i] : null)) },
+      { name: 'Gewitter', s: d.zeiten.map((_, i) => stufeKonv(c, i, RK.gewitter)) },
+      { name: 'Hagel', s: d.zeiten.map((_, i) => stufeKonv(c, i, RK.hagel)) },
+    ];
   }
 
   function zeichne(container, daten, r, bereiche, tooltipEl) {
@@ -161,6 +194,26 @@ HZ.meteogramm = (() => {
       }, svg);
     }
 
+    // --- Risikozeilen (Regen je Modell, Umkreis, Gewitter/Hagel aus C-LAEF)
+    const zeilen = risikoZeilen(daten);
+    const ZH = Y.risikoZeile;
+    zeilen.forEach((z, k) => {
+      const y0 = Y.risiko + k * ZH;
+      for (let i = 0; i < n; i++) {
+        const st = z.s[i];
+        if (st == null) el('rect', { x: spalte(i), y: y0, width: PX + 0.3, height: ZH, fill: '#f1f3f5' }, svg);
+        else if (st > 0) el('rect', { x: spalte(i), y: y0 + 1, width: PX + 0.3, height: ZH - 2, fill: RK.farben[st - 1] }, svg);
+      }
+      if (k > 0) el('line', { x1: L, x2: B - R, y1: y0, y2: y0, stroke: FARBE.gitter, 'stroke-width': 0.7 }, svg);
+      text(svg, L - 4, y0 + ZH / 2 + 3, z.name, { 'text-anchor': 'end', 'font-size': 8.5 });
+      if (z.s.every((v) => v == null)) text(svg, L + 6, y0 + ZH / 2 + 3, 'keine Daten', { 'font-size': 9, fill: '#868e96' });
+    });
+    text(svg, B - R + 4, Y.risiko + 12, 'Risiko', { 'font-size': 9 });
+    for (let i = 0; i < n; i++) {
+      const h = teile(daten.zeiten[i]).stunde;
+      if (h % 6 === 0 && h !== 0) el('line', { x1: spalte(i), x2: spalte(i), y1: Y.risiko, y2: Y.risiko + zeilen.length * ZH, stroke: FARBE.gitter, 'stroke-dasharray': '2,3' }, svg);
+    }
+
     // --- relative Luftfeuchte (rechte Achse, 0–100 %)
     const yF = (v) => Y.temp + Y.tempH - (v / 100) * Y.tempH;
     for (const v of [0, 50, 100]) text(svg, B - R + 4, yF(v) + 4, `${v}%`, { fill: FARBE.rf, 'font-size': 10 });
@@ -178,14 +231,27 @@ HZ.meteogramm = (() => {
     }
 
     // Panelrahmen
-    for (const [y0, h] of [[Y.wolken, Y.wolkenH], [Y.temp, Y.tempH], [Y.rr, Y.rrH]]) {
+    for (const [y0, h] of [[Y.wolken, Y.wolkenH], [Y.temp, Y.tempH], [Y.rr, Y.rrH], [Y.risiko, zeilen.length * ZH]]) {
       el('rect', { x: L, y: y0, width: n * PX, height: h, fill: 'none', stroke: '#adb5bd' }, svg);
     }
 
     // --- Tooltip
-    const cursor = el('line', { y1: Y.temp, y2: Y.rr + Y.rrH, stroke: '#212529', 'stroke-width': 1, visibility: 'hidden' }, svg);
+    const cursor = el('line', { y1: Y.temp, y2: Y.risiko + zeilen.length * ZH, stroke: '#212529', 'stroke-width': 1, visibility: 'hidden' }, svg);
     const fang = el('rect', { x: L, y: 0, width: n * PX, height: Y.gesamt, fill: 'transparent' }, svg);
     const f1 = (v, e = '') => (v == null ? '–' : `${(+v).toFixed(1).replace('.', ',')}${e}`);
+    const STUFE = ['–', 'gering', 'mittel', 'hoch'];
+    const c = daten.claef;
+    const risikoText = (i) => {
+      const mm = (m) => (m && m.rr ? f1(m.rr[i]) : '–');
+      const z = Object.fromEntries(zeilen.map((x) => [x.name, x.s[i]]));
+      const st = (v) => (v == null ? 'k. A.' : STUFE[v]);
+      return `Regen ICON/AROME/ECMWF: ${mm(daten.icon)} / ${mm(daten.arome)} / ${mm(daten.ecmwf)} mm<br>`
+        + (c && c.tp_p90 && c.tp_p90[i] != null ? `C-LAEF Regen: ${f1(c.tp_p50[i])} (p50) bis ${f1(c.tp_p90[i])} mm (p90)<br>` : '')
+        + `Umkreis 30 km: ${daten.umkreis && daten.umkreis[i] != null ? 'bis ' + f1(daten.umkreis[i], ' mm') : 'k. A.'}<br>`
+        + `Gewitter: ${st(z.Gewitter)} · Hagel: ${st(z.Hagel)}`
+        + (c && c.cape_p90 && c.cape_p90[i] != null ? ` <span class="klein">(CAPE ${Math.round(c.cape_p50[i] || 0)}–${Math.round(c.cape_p90[i] || 0)} J/kg)</span>` : '')
+        + '<br>';
+    };
     const zeige = (ev) => {
       const box = svg.getBoundingClientRect();
       const sx = (ev.clientX - box.left) * (B / box.width);
@@ -199,6 +265,7 @@ HZ.meteogramm = (() => {
         + `Niederschlag: ${f1(r.rr[i], ' mm')}${r.schnee[i] > 0.05 ? `, davon Schnee ${f1(r.schnee[i], ' mm')}` : ''} <span class="klein">(${f1(r.rrMin[i])} bis ${f1(r.rrMax[i])})</span><br>`
         + `Sonne: ${r.sonne[i] == null ? '–' : Math.round(r.sonne[i] * 60) + ' min'}<br>`
         + `Wolken h/m/t: ${[r.hoch[i], r.mittel[i], r.tief[i]].map((v) => (v == null ? '–' : Math.round(v))).join(' / ')} %<br>`
+        + risikoText(i)
         + `<span class="klein">Hauptmodell: ${quelle} · ${r.trocken[i] ? 'trocken' : 'nicht trocken'}</span>`;
       tooltipEl.hidden = false;
       const wrap = tooltipEl.parentElement.getBoundingClientRect();
