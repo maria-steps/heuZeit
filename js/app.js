@@ -168,7 +168,10 @@
     let land = ort.bundesland;
     if (!land) { try { land = await HZ.api.bundesland(ort.lat, ort.lon); ort.bundesland = land; } catch (e) { land = null; } }
     $('#wettertext-land').textContent = land ? `für ${land}` : 'für Österreich';
-    $('#wettertext-link').textContent = land ? `Prognose für ${land} bei GeoSphere Austria öffnen (dort ${land} wählen)` : 'Prognose für Österreich bei GeoSphere Austria öffnen';
+    const nr = land ? HZ.config.geosphereBundesland[land] : null;
+    $('#wettertext-link').href = nr ? `https://www.geosphere.at/de#cut=${nr}` : 'https://www.geosphere.at/de';
+    $('#wettertext-link').textContent = nr ? `Prognose für ${land} bei GeoSphere Austria öffnen`
+      : land ? `Prognose bei GeoSphere Austria öffnen (dort ${land} wählen)` : 'Prognose für Österreich bei GeoSphere Austria öffnen';
     box.hidden = false;
   }
 

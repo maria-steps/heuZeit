@@ -37,6 +37,12 @@ HZ.config = {
     risikoAndere: 0.5,               // anderes Modell oder C-LAEF p90 über diesem Wert (mm/h): gelb
   },
 
+  // Nummer des Bundeslands auf www.geosphere.at (Link .../de#cut=N öffnet die Prognose dafür)
+  geosphereBundesland: {
+    Wien: 1, Burgenland: 2, 'Niederösterreich': 3, 'Oberösterreich': 4, Steiermark: 5,
+    Salzburg: 6, 'Kärnten': 7, Tirol: 8, Vorarlberg: 9,
+  },
+
   api: {
     openMeteo: 'https://api.open-meteo.com/v1/forecast',
     openMeteoArchiv: 'https://historical-forecast-api.open-meteo.com/v1/forecast',
