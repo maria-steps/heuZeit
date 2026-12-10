@@ -197,3 +197,6 @@ button { font: inherit; cursor: pointer; }
 .uhrzeiten { gap: 12px; flex-wrap: wrap; }
 .uhrzeiten label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: .9rem; }
 .uhrzeiten select { width: 130px; flex: none; }
+.uhrzeiten { position: relative; align-items: flex-end; }
+.uhrzeit-info { position: static; margin-bottom: 6px; }
+.uhrzeit-info .modell-info-text { left: 0; top: 100%; margin-top: 6px; }
