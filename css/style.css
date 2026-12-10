@@ -132,7 +132,13 @@ button { font: inherit; cursor: pointer; }
 .q-nowcast { background: #e8590c; }
 .q-modell { background: #2b8a3e; }
 .q-modell2 { background: #5c940d; }
+.q-modell3 { background: #1971c2; }
 .q-leer { background: #adb5bd; }
+.modellwahl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
+.modellwahl .einzeln { display: flex; flex-wrap: wrap; gap: 6px; }
+.modellwahl button { border: 1px solid var(--rand); background: var(--karte); color: var(--text); border-radius: 6px; padding: 5px 10px; font-size: .85rem; cursor: pointer; }
+.modellwahl button.kombi { padding: 9px 20px; font-size: 1.05rem; font-weight: 700; }
+.modellwahl button[aria-pressed="true"] { background: var(--gruen); border-color: var(--gruen); color: #fff; }
 .quellschild { padding: 4px 8px; border-radius: 4px; color: #fff; font-weight: 700; font-size: .8rem; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
 .quellleg { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: .75rem; color: var(--grau); margin-bottom: 4px; }
 .quellleg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }

@@ -190,11 +190,20 @@
     </section>
 
     <section id="tab-prognosekarten" class="tabpanel" role="tabpanel" hidden>
+      <div id="modellwahl" class="modellwahl" role="group" aria-label="Modell wählen">
+        <button type="button" class="kombi" data-modell="kombi" aria-pressed="true">Modellkombi</button>
+        <div class="einzeln">
+          <button type="button" data-modell="INCA" aria-pressed="false">INCA</button>
+          <button type="button" data-modell="AROME" aria-pressed="false">AROME</button>
+          <button type="button" data-modell="ICON" aria-pressed="false">ICON-D2</button>
+          <button type="button" data-modell="ECMWF" aria-pressed="false">ECMWF</button>
+        </div>
+      </div>
       <div id="prognosekarten-status" class="status" hidden></div>
       <div class="karten-raster">
         <div class="card">
           <h3>Niederschlag pro Stunde</h3>
-          <p class="klein">Zuerst <b>Nowcast INCA</b> (nächste ca. 2–3 Stunden in 15-Minuten-Schritten, aus Radar und Messungen hochgerechnet), danach <b>Wettermodell</b>: AROME (bis ca. 2,5 Tage), dann ECMWF. Der Farbbalken unter dem Regler und das Schild in der Karte zeigen, welche Quelle gerade zu sehen ist.</p>
+          <p class="klein">Zuerst <b>Nowcast INCA</b> (nächste ca. 2–3 Stunden in 15-Minuten-Schritten, aus Radar und Messungen hochgerechnet), danach <b>Wettermodell</b>: AROME (bis ca. 2,5 Tage), dann ECMWF. Der Farbbalken unter dem Regler und das Schild in der Karte zeigen, welche Quelle gerade zu sehen ist. Mit den Knöpfen oben kannst du auch ein einzelnes Modell wählen; dann sind nur die Stunden wählbar, die dieses Modell abdeckt (grau = keine Daten). Die Wahl gilt für beide Karten.</p>
           <div id="karte-rr" class="karte"></div>
           <div id="zeit-rr" class="zeitleiste"></div>
           <div id="quellen-rr" class="quellband"></div>

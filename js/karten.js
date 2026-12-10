@@ -38,23 +38,26 @@ HZ.karten = (() => {
 
   // ---------- Zeitleiste mit Abspielknopf ----------
   // auto: Animation läuft sofort (ab dem ersten Bild), am letzten Bild kurze Pause
-  function zeitleiste(el, anzahl, label, beiWechsel, start = anzahl - 1, auto = false) {
+  // bereich [lo, hi]: nur diese Bilder sind wählbar (z. B. Zeitraum, den ein Modell abdeckt); die Leiste zeigt trotzdem alles
+  function zeitleiste(el, anzahl, label, beiWechsel, start = anzahl - 1, auto = false, bereich = [0, anzahl - 1]) {
+    const [lo, hi] = bereich;
+    const klemme = (i) => Math.max(lo, Math.min(hi, i));
     el.innerHTML = `<button type="button" class="play" title="Abspielen">▶</button>
       <input type="range" min="0" max="${anzahl - 1}" value="${start}">
       <span class="zeitlabel"></span>`;
     const r = el.querySelector('input'), b = el.querySelector('button'), lab = el.querySelector('.zeitlabel');
     let timer = null;
-    const setze = (i) => { r.value = i; lab.textContent = label(i); beiWechsel(i); };
+    const setze = (i) => { i = klemme(i); r.value = i; lab.textContent = label(i); beiWechsel(i); };
     const schritt = () => {
-      const i = (+r.value + 1) % anzahl;
+      const i = +r.value >= hi ? lo : +r.value + 1;
       setze(i);
-      timer = setTimeout(schritt, i === anzahl - 1 ? 1800 : 600);
+      timer = setTimeout(schritt, i === hi ? 1800 : 600);
     };
     const stop = () => { clearTimeout(timer); timer = null; b.textContent = '▶'; };
     const los = () => { b.textContent = '❚❚'; timer = setTimeout(schritt, 600); };
     r.addEventListener('input', () => { stop(); setze(+r.value); });
     b.addEventListener('click', () => (timer ? stop() : los()));
-    if (auto && anzahl > 1) { setze(0); los(); } else setze(start);
+    if (auto && hi > lo) { setze(lo); los(); } else setze(start);
     return { setze, index: () => +r.value, stop };
   }
 
@@ -133,6 +136,8 @@ HZ.karten = (() => {
   // ---------- Prognosekarten: Niederschlag aus AROME (GeoSphere) und ECMWF (Open-Meteo) ----------
   const GITTER_AROME = { lat0: 46.3, dlat: 0.12, nlat: 24, lon0: 9.4, dlon: 0.18, nlon: 44 };
   const GITTER_ECMWF = { lat0: 46.25, dlat: 0.25, nlat: 13, lon0: 9.25, dlon: 0.25, nlon: 33 };
+  // ICON-D2 etwas gröber als AROME, damit die Abfrage bei Open-Meteo klein bleibt (wird erst bei Auswahl geladen)
+  const GITTER_ICON = { lat0: 46.3, dlat: 0.15, nlat: 19, lon0: 9.4, dlon: 0.22, nlon: 36 };
   const punkte = (g) => {
     const p = [];
     for (let i = 0; i < g.nlat; i++) for (let j = 0; j < g.nlon; j++) p.push([+(g.lat0 + i * g.dlat).toFixed(3), +(g.lon0 + j * g.dlon).toFixed(3)]);
@@ -193,6 +198,26 @@ HZ.karten = (() => {
     if (d.error) throw new Error(d.reason);
     const liste = Array.isArray(d) ? d : [d];
     return { gitter: GITTER_ECMWF, zeiten: liste[0].hourly.time.map((s) => s * 1000), werte: liste.map((x) => x.hourly.precipitation) };
+  }
+
+  async function holeIcon() {
+    const p = punkte(GITTER_ICON);
+    const teile = []; for (let i = 0; i < p.length; i += 350) teile.push(p.slice(i, i + 350));
+    const antworten = await Promise.all(teile.map(async (t) => {
+      const u = `${HZ.config.api.openMeteo}?latitude=${t.map((q) => q[0]).join(',')}&longitude=${t.map((q) => q[1]).join(',')}`
+        + '&hourly=precipitation&models=icon_d2&forecast_days=3&timezone=GMT&timeformat=unixtime';
+      const d = await fetch(u).then((r) => r.json());
+      if (d.error) throw new Error(d.reason);
+      return Array.isArray(d) ? d : [d];
+    }));
+    const liste = antworten.flat();
+    return { gitter: GITTER_ICON, zeiten: liste[0].hourly.time.map((s) => s * 1000), werte: liste.map((x) => x.hourly.precipitation) };
+  }
+  // Zeit -> Index, nur Zeitpunkte, für die das Modell wirklich Werte hat
+  function zeitIndex(q) {
+    const m = new Map();
+    if (q) q.zeiten.forEach((t, i) => { if (q.werte.some((w) => w && w[i] != null)) m.set(t, i); });
+    return m;
   }
 
   // Wert an Position (lat, lon) bilinear aus einem Punktgitter
@@ -310,6 +335,7 @@ HZ.karten = (() => {
     INCA: { text: 'Nowcast INCA', art: 'nowcast' },
     AROME: { text: 'Wettermodell AROME', art: 'modell' },
     ECMWF: { text: 'Wettermodell ECMWF', art: 'modell2' },
+    ICON: { text: 'Wettermodell ICON-D2', art: 'modell3' },
     '–': { text: 'keine Daten', art: 'leer' },
   };
   function quellband(el, frames) {
@@ -363,7 +389,11 @@ HZ.karten = (() => {
     const band = document.getElementById('summe-band'), lab = document.getElementById('summe-label');
     const marken = document.getElementById('summe-marken');
 
-    let frames = [], felder = [], zl = null;
+    let frames = [], felder = [], zl = null, bereich = [0, 0];
+    // Summenregler nur im Bereich mit Daten
+    const klemmeSumme = () => {
+      for (const r of [von, bis]) r.value = Math.max(bereich[0], Math.min(bereich[1] + 1, +r.value));
+    };
     const summe = () => {
       if (!felder.length) return;
       let a = +von.value, b = +bis.value;
@@ -378,7 +408,7 @@ HZ.karten = (() => {
       ov2.setUrl(zeichneRaster(c2, f, STUFEN_S));
     };
     let geplant = false, selbstGewaehlt = false;
-    const planeSumme = () => { selbstGewaehlt = true; if (geplant) return; geplant = true; requestAnimationFrame(() => { geplant = false; summe(); }); };
+    const planeSumme = () => { klemmeSumme(); selbstGewaehlt = true; if (geplant) return; geplant = true; requestAnimationFrame(() => { geplant = false; summe(); }); };
     von.oninput = planeSumme; bis.oninput = planeSumme;
     // Klick oder Tippen auf die Leiste: nächstgelegenen Griff dorthin setzen
     document.querySelector('.doppelregler').addEventListener('pointerdown', (e) => {
@@ -390,26 +420,32 @@ HZ.karten = (() => {
       planeSumme();
     });
 
+    // Modellwahl: 'kombi' = INCA-Nowcast, dann AROME, dann ECMWF; sonst nur das gewählte Modell
+    const daten = { INCA: null, AROME: null, ECMWF: null, ICON: null };
+    let modus = 'kombi';
     // Bildfolge: INCA-Nowcast (15 min) bis zur letzten vollen Stunde, danach stündlich AROME, dann ECMWF
-    const aufbauen = (N, A, E) => {
+    const aufbauen = () => {
+      const { INCA: N } = daten;
       const altZeit = zl && zl.index() > 0 ? zl.zeit : null;
       const alteFrames = frames;
       const jetzt = Date.now();
       const ende = Math.floor(jetzt / STUNDE) * STUNDE + (HZ.config.prognoseTage * 24 + 1) * STUNDE;
       frames = [];
       let ncEnde = Math.floor(jetzt / STUNDE) * STUNDE;
-      if (N) {
+      if (N && (modus === 'kombi' || modus === 'INCA')) {
         const letzteVolle = Math.floor(Math.max(...N.zeiten) / STUNDE) * STUNDE;
         N.zeiten.forEach((t, i) => { if (t > jetzt && t <= letzteVolle) frames.push({ t, h: 0.25, quelle: 'INCA', q: N, ti: i }); });
         if (frames.length) ncEnde = letzteVolle;
       }
-      const aIdx = A ? new Map(A.zeiten.map((t, i) => [t, i])) : new Map();
-      const eIdx = E ? new Map(E.zeiten.map((t, i) => [t, i])) : new Map();
+      const reihen = modus === 'kombi' ? ['AROME', 'ECMWF'] : modus === 'INCA' ? [] : [modus];
+      const idx = Object.fromEntries(reihen.map((m) => [m, zeitIndex(daten[m])]));
       for (let t = ncEnde + STUNDE; t < ende; t += STUNDE) {
-        if (aIdx.has(t)) frames.push({ t, h: 1, quelle: 'AROME', q: A, ti: aIdx.get(t) });
-        else if (eIdx.has(t)) frames.push({ t, h: 1, quelle: 'ECMWF', q: E, ti: eIdx.get(t) });
-        else frames.push({ t, h: 1, quelle: '–', q: null });
+        const m = reihen.find((x) => idx[x].has(t));
+        frames.push(m ? { t, h: 1, quelle: m, q: daten[m], ti: idx[m].get(t) } : { t, h: 1, quelle: '–', q: null });
       }
+      // wählbarer Bereich: erstes bis letztes Bild mit Daten
+      const mitDaten = frames.map((fr, i) => (fr.q ? i : -1)).filter((i) => i >= 0);
+      bereich = mitDaten.length ? [mitDaten[0], mitDaten[mitDaten.length - 1]] : [0, frames.length - 1];
       felder = frames.map((fr) => {
         const f = new Float32Array(RB * RH).fill(NaN);
         if (fr.q) for (let y = 0; y < RH; y++) for (let x = 0; x < RB; x++) f[y * RB + x] = probe(fr.q, fr.ti, lats[y], lons[x]);
@@ -417,11 +453,11 @@ HZ.karten = (() => {
       });
       // Stundenkarte zeigt mm/h, auch für 15-min-Schritte
       const rate = (i) => { const g = felder[i], h = frames[i].h; return h === 1 ? g : g.map((v) => v / h); };
-      const altT = altZeit ? frames.findIndex((fr) => fr.t >= altZeit) : 0;
+      const altT = altZeit ? frames.findIndex((fr) => fr.t >= altZeit) : bereich[0];
       if (zl) zl.stop();
       const z = zeitleiste(document.getElementById('zeit-rr'), frames.length,
         (n) => `${fmtZeit(frames[n].t)} · ${QUELLEN[frames[n].quelle].text}`,
-        (n) => { ov1.setUrl(zeichneRaster(c1, rate(n), STUFEN_H)); schild1(frames[n].quelle); }, Math.max(0, altT));
+        (n) => { ov1.setUrl(zeichneRaster(c1, rate(n), STUFEN_H)); schild1(frames[n].quelle); }, Math.max(0, altT), false, bereich);
       zl = { ...z, get zeit() { return frames[z.index()].t; } };
       quellband(document.getElementById('quellen-rr'), frames);
       passeQuellband();
@@ -431,13 +467,14 @@ HZ.karten = (() => {
       const altVon = selbstGewaehlt && alteFrames.length ? alteFrames[Math.min(+von.value, alteFrames.length - 1)].t : null;
       const altBis = selbstGewaehlt && alteFrames.length ? alteFrames[Math.max(0, Math.min(+bis.value, alteFrames.length) - 1)].t : null;
       von.max = bis.max = frames.length;
-      const tag = frames.findIndex((fr) => fr.t >= frames[0].t + 23.9 * STUNDE);
-      von.value = 0; bis.value = tag > 0 ? tag + 1 : frames.length;
+      const tag = frames.findIndex((fr) => fr.t >= frames[bereich[0]].t + 23.9 * STUNDE);
+      von.value = bereich[0]; bis.value = Math.min(tag > 0 ? tag + 1 : frames.length, bereich[1] + 1);
       if (altVon != null) {
         const a = frames.findIndex((fr) => fr.t >= altVon), b = frames.findIndex((fr) => fr.t >= altBis);
         if (a >= 0) von.value = a;
         if (b >= 0) bis.value = b + 1;
       }
+      klemmeSumme();
       marken.innerHTML = '';
       frames.forEach((fr, i) => {
         const p = HZ.zeit.teile(fr.t);
@@ -450,24 +487,35 @@ HZ.karten = (() => {
       summe();
     };
 
-    (async () => {
-      let N = null, A = null, E = null;
-      const meldung = () => {
-        const fehlt = [];
-        if (!N) fehlt.push('INCA-Nowcast'); if (!A) fehlt.push('AROME');
-        return fehlt;
-      };
-      const nP = holeNowcast().then((x) => { N = x; }).catch((e) => console.error('Nowcast', e));
-      const aP = holeArome((a, b) => { status.textContent = `AROME wird geladen … ${a} von ${b} (bis dahin zeigen die Karten ECMWF)`; }).then((x) => { A = x; }).catch((e) => console.error('AROME', e));
-      try { E = await holeEcmwf(); aufbauen(N, A, E); } catch (e) { console.error(e); }
-      if (!A || !N) status.textContent = 'ECMWF ist da. AROME und INCA-Nowcast der GeoSphere werden noch geladen (der Server ist gerade langsam) …';
-      await nP; if (N) aufbauen(N, A, E);
-      await aP; if (A || N || E) aufbauen(N, A, E);
-      const fehlt = meldung();
-      if (!N && !A && !E) status.textContent = 'Niederschlagsdaten konnten nicht geladen werden.';
-      else if (fehlt.length) status.textContent = `${fehlt.join(' und ')} derzeit nicht verfügbar, Karten zeigen die übrigen Daten.`;
+    // Lade-Zustand je Quelle: undefined = noch nicht angefragt, 'laedt', 'ok', 'fehler'
+    const zustand = {};
+    const NAME = { INCA: 'INCA-Nowcast', AROME: 'AROME', ECMWF: 'ECMWF', ICON: 'ICON-D2' };
+    const zeigeStatus = () => {
+      const noetig = modus === 'kombi' ? ['INCA', 'AROME', 'ECMWF'] : [modus];
+      const laedt = noetig.filter((m) => zustand[m] === 'laedt'), fehlt = noetig.filter((m) => zustand[m] === 'fehler');
+      status.hidden = false;
+      if (laedt.length) status.textContent = `${laedt.map((m) => NAME[m]).join(', ')} wird geladen …${modus === 'kombi' && laedt.includes('AROME') && daten.ECMWF ? ' (bis dahin zeigen die Karten ECMWF)' : ''}`;
+      else if (fehlt.length === noetig.length) status.textContent = `${fehlt.map((m) => NAME[m]).join(', ')} derzeit nicht verfügbar.`;
+      else if (fehlt.length) status.textContent = `${fehlt.map((m) => NAME[m]).join(' und ')} derzeit nicht verfügbar, Karten zeigen die übrigen Daten.`;
       else status.hidden = true;
-    })();
+    };
+    const lade = (m, f) => {
+      if (zustand[m]) return;
+      zustand[m] = 'laedt'; zeigeStatus();
+      f().then((x) => { daten[m] = x; zustand[m] = 'ok'; }).catch((e) => { console.error(m, e); zustand[m] = 'fehler'; })
+        .then(() => { if (modus === 'kombi' ? m !== 'ICON' : modus === m) aufbauen(); zeigeStatus(); });
+    };
+    const knoepfe = document.querySelectorAll('#modellwahl button');
+    knoepfe.forEach((b) => b.addEventListener('click', () => {
+      modus = b.dataset.modell;
+      knoepfe.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      selbstGewaehlt = false;
+      aufbauen(); zeigeStatus();
+      if (modus === 'ICON') lade('ICON', holeIcon);
+    }));
+    lade('ECMWF', holeEcmwf);
+    lade('INCA', holeNowcast);
+    lade('AROME', () => holeArome((a, b) => { if (modus === 'kombi' || modus === 'AROME') status.textContent = `AROME wird geladen … ${a} von ${b}${modus === 'kombi' && daten.ECMWF ? ' (bis dahin zeigen die Karten ECMWF)' : ''}`; }));
     return [k1, k2];
   }
 
