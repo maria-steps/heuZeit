@@ -46,6 +46,7 @@ HZ.config = {
     // Hagel (grobe Abschätzung): viel CAPE und kräftiger Schauer
     hagel: [{ cape90: 1000, rr90: 2 }, { cape90: 1500, rr90: 3 }, { cape50: 1500, rr90: 5 }],
     farben: ['#ffe066', '#ff922b', '#e03131'],
+    gruen: '#8ce99a',                    // kaum Risiko (Stufe 0)
     // Stromaufwärts: Umkreispunkte im Kegel ±kegelGrad um die Herkunftsrichtung des 700-hPa-Winds
     kegelGrad: 60,
     windSchwach: 10,                     // km/h: darunter keine klare Zugrichtung -> ganzer Umkreis

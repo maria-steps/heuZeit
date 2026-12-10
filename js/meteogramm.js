@@ -208,7 +208,7 @@ HZ.meteogramm = (() => {
       for (let i = 0; i < n; i++) {
         const st = z.s[i];
         if (st == null) el('rect', { x: spalte(i), y: y0, width: PX + 0.3, height: ZH, fill: '#f1f3f5' }, svg);
-        else if (st > 0) el('rect', { x: spalte(i), y: y0 + 1, width: PX + 0.3, height: ZH - 2, fill: RK.farben[st - 1] }, svg);
+        else el('rect', { x: spalte(i), y: y0 + 1, width: PX + 0.3, height: ZH - 2, fill: st > 0 ? RK.farben[st - 1] : RK.gruen }, svg);
       }
       if (k > 0) el('line', { x1: L, x2: B - R, y1: y0, y2: y0, stroke: FARBE.gitter, 'stroke-width': 0.7 }, svg);
       text(svg, L - 4, y0 + ZH / 2 + 3, z.name, { 'text-anchor': 'end', 'font-size': 8.5 });
