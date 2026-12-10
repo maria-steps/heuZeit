@@ -15,6 +15,13 @@
     if (b.dataset.tab !== 'trocknung') HZ.karten.zeige(b.dataset.tab);
   }));
 
+  // Links in der Fußzeile: Info-Tab öffnen und zum Abschnitt springen
+  document.querySelectorAll('[data-info]').forEach((a) => a.addEventListener('click', (e) => {
+    e.preventDefault();
+    document.querySelector('.tab[data-tab=info]').click();
+    document.getElementById(a.dataset.info).scrollIntoView({ behavior: 'smooth' });
+  }));
+
   // ---------- Status ----------
   function status(text, art = 'info') {
     const s = $('#status');

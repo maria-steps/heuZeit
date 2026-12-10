@@ -346,11 +346,39 @@
           <li>Kartenhintergrund: © OpenStreetMap-Mitwirkende.</li>
           <li>Ortssuche: <a href="https://open-meteo.com/en/docs/geocoding-api" target="_blank" rel="noopener">Open-Meteo Geocoding</a> und für Postleitzahlen <a href="https://nominatim.openstreetmap.org" target="_blank" rel="noopener">Nominatim</a>, Daten © OpenStreetMap-Mitwirkende.</li>
         </ul>
+
+        <h2 id="impressum">Impressum</h2>
+        <p>Offenlegung gemäß § 25 Mediengesetz:<br>
+        Maria Meingast, Thaur, Österreich<br>
+        Inhalt: private, nicht kommerzielle Wetter-Hilfe für die Heuernte. heuZeit verfolgt keine wirtschaftlichen Zwecke und enthält keine Werbung.<br>
+        Kontakt: über <a href="https://github.com/maria-steps/heuZeit/issues" target="_blank" rel="noopener">GitHub (Issues)</a>.</p>
+
+        <h2 id="haftung">Haftungsausschluss</h2>
+        <p>Alle Angaben in heuZeit beruhen auf automatisch abgerufenen Wettermodellen und Messdaten und werden ohne Gewähr bereitgestellt. Wetterprognosen sind immer unsicher; Modelle, Radar und Messungen können fehlerhaft, verspätet oder unvollständig sein. Die Bewertungen (Ampeln, Heuernte-Fenster, Trocknungsbilanz, Blick in die Zukunft) sind Hilfsmittel und ersetzen nicht das eigene Urteil, den offiziellen Wetterbericht und amtliche Warnungen. Entscheidungen, etwa wann gemäht oder eingefahren wird, triffst du auf eigenes Risiko. Für Schäden, die aus der Nutzung entstehen, wird keine Haftung übernommen, soweit das gesetzlich zulässig ist. Für Inhalte verlinkter oder eingebetteter fremder Seiten sind deren Betreiber verantwortlich.</p>
+
+        <h2 id="datenschutz">Datenschutzerklärung</h2>
+        <p><strong>Verantwortlich:</strong> Maria Meingast, Thaur, Österreich (Kontakt siehe Impressum).</p>
+        <p><strong>Kein eigener Server, kein Tracking:</strong> heuZeit ist eine statische Webseite. Es gibt keine Benutzerkonten, keine Analyse- oder Werbedienste und keine Cookies. Die Betreiberin selbst erhält keine Daten von dir.</p>
+        <p><strong>Speicherung in deinem Browser:</strong> Der zuletzt gewählte Ort und deine Einstellungen im Tab „Trocknung“ werden im lokalen Speicher deines Browsers abgelegt (localStorage), abgerufene Wetterdaten kurz im Sitzungsspeicher (sessionStorage). Das ist für die Funktion nötig, verlässt dein Gerät nicht und lässt sich jederzeit über die Browser-Einstellungen löschen.</p>
+        <p><strong>Standort:</strong> Nur wenn du „Mein Standort“ nutzt und es im Browser erlaubst, wird dein Standort ermittelt. Die Koordinaten werden an die unten genannten Wetter- und Kartendienste geschickt, um die Prognose dafür abzurufen.</p>
+        <p><strong>Dienste, die dein Browser direkt aufruft:</strong> Damit heuZeit funktioniert, lädt dein Browser Daten direkt von folgenden Anbietern. Dabei erhalten diese technisch bedingt deine IP-Adresse, Browserangaben und die abgefragten Orte bzw. Kartenausschnitte. Rechtsgrundlage ist das berechtigte Interesse an einer funktionsfähigen Seite (Art. 6 Abs. 1 lit. f DSGVO); bei Anbietern außerhalb der EU kann dabei eine Übermittlung in Drittländer (z. B. USA) stattfinden.</p>
+        <ul>
+          <li>GitHub Pages (GitHub Inc., USA): Bereitstellung der Webseite</li>
+          <li>unpkg (Cloudflare, USA): Kartenbibliothek Leaflet</li>
+          <li>Open-Meteo (Schweiz): Wettermodelle, Ortssuche</li>
+          <li>GeoSphere Austria (Österreich): AROME, C-LAEF, INCA, Stationsmesswerte</li>
+          <li>OpenStreetMap Foundation (Großbritannien): Kartenhintergrund und Ortssuche (Nominatim)</li>
+          <li>RainViewer (USA): Radarbilder</li>
+          <li>EUMETSAT (Deutschland): Satellitenbilder</li>
+          <li>Blitzortung.org (Deutschland): eingebettete Blitzkarte</li>
+        </ul>
+        <p>Es gelten die Datenschutzhinweise der jeweiligen Anbieter. Klickst du auf den Link zum GeoSphere-Wetterbericht, verlässt du heuZeit.</p>
+        <p><strong>Deine Rechte:</strong> Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit und Widerspruch. Da die Betreiberin keine personenbezogenen Daten von dir speichert, wende dich für Daten bei den genannten Diensten bitte direkt an diese. Beschwerden kannst du bei der österreichischen Datenschutzbehörde (<a href="https://www.dsb.gv.at" target="_blank" rel="noopener">dsb.gv.at</a>) einbringen.</p>
       </div>
     </section>
   </main>
 
-  <footer class="fuss">heuZeit · Daten: GeoSphere Austria, Open-Meteo.com, © OpenStreetMap-Mitwirkende</footer>
+  <footer class="fuss">heuZeit · Daten: GeoSphere Austria, Open-Meteo.com, © OpenStreetMap-Mitwirkende · <a href="#impressum" data-info="impressum">Impressum</a> · <a href="#datenschutz" data-info="datenschutz">Datenschutz</a> · <a href="#haftung" data-info="haftung">Haftungsausschluss</a></footer>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="js/config.js"></script>

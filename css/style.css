@@ -192,3 +192,4 @@ button { font: inherit; cursor: pointer; }
 .modell-info[open] summary { background: var(--gruen); border-color: var(--gruen); color: #fff; }
 .modell-info-text { position: absolute; z-index: 1000; top: 34px; left: 0; width: min(420px, 85vw); background: var(--karte); border: 1px solid var(--rand); border-radius: 8px; padding: 4px 12px; box-shadow: 0 4px 14px rgba(0,0,0,.15); font-size: .85rem; }
 .modellwahl { position: relative; z-index: 1100; }
+.fuss a { color: var(--grau); }

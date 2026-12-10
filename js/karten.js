@@ -394,7 +394,7 @@ HZ.karten = (() => {
     // Karten sofort anlegen, Daten kommen nach (zuerst ECMWF, dann INCA-Nowcast und AROME)
     const k1 = neueKarte('karte-rr');
     ortMarker(k1);
-    const ov1 = L.imageOverlay('data:,', GRENZEN, { attribution: 'INCA, AROME: GeoSphere Austria · ECMWF: Open-Meteo' }).addTo(k1);
+    const ov1 = L.imageOverlay('data:,', GRENZEN, { attribution: 'INCA, AROME: GeoSphere Austria · ICON-D2, ECMWF: Open-Meteo' }).addTo(k1);
     const schild1 = quellSchild(k1); // oben das Modell,
     const zeit1 = zeitSchild(k1);    // darunter als eigenes Schild Tag und Uhrzeit
     const c1 = document.createElement('canvas');
