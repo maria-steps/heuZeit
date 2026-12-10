@@ -51,3 +51,7 @@ Open-Meteo ist kostenlos nur für nicht-kommerzielle Nutzung. GeoSphere erlaubt 
 ## Lizenz
 
 Der Code steht unter der [MIT-Lizenz](LICENSE). Für die Wetter- und Kartendaten gelten die Bedingungen der jeweiligen Anbieter (siehe Info-Tab, Abschnitt „Datenquellen“), u. a. Namensnennung und teils nur nicht-kommerzielle Nutzung.
+
+## Methodik
+
+Welche Modelle und Variablen wofür genutzt werden und wie Risikozeilen, heuZeit-Fenster und Trocknungsbilanz berechnet werden: [docs/METHODIK.md](docs/METHODIK.md).
