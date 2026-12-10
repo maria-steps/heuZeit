@@ -47,3 +47,7 @@ Open-Meteo ist kostenlos nur für nicht-kommerzielle Nutzung. GeoSphere erlaubt 
 - `js/karten.js` – Wetterkarten und Prognosekarten (Leaflet)
 - `js/stationen.js` – Messwerte der nächsten GeoSphere-Wetterstationen
 - `js/app.js` – Bedienung
+
+## Lizenz
+
+Der Code steht unter der [MIT-Lizenz](LICENSE). Für die Wetter- und Kartendaten gelten die Bedingungen der jeweiligen Anbieter (siehe Info-Tab, Abschnitt „Datenquellen“), u. a. Namensnennung und teils nur nicht-kommerzielle Nutzung.
