@@ -391,6 +391,7 @@ HZ.karten = (() => {
     const k1 = neueKarte('karte-rr');
     ortMarker(k1);
     const ov1 = L.imageOverlay('data:,', GRENZEN, { attribution: 'INCA, AROME: GeoSphere Austria · ECMWF: Open-Meteo' }).addTo(k1);
+    const zeit1 = zeitSchild(k1); // Tag und Uhrzeit im selben dunklen Stil wie in den anderen Karten
     const schild1 = quellSchild(k1);
     const c1 = document.createElement('canvas');
     legende(document.getElementById('legende-rr'), STUFEN_H, 'mm pro Stunde');
@@ -475,7 +476,7 @@ HZ.karten = (() => {
       if (zl) zl.stop();
       const z = zeitleiste(document.getElementById('zeit-rr'), frames.length,
         (n) => `${fmtZeit(frames[n].t)} · ${QUELLEN[frames[n].quelle].text}`,
-        (n) => { ov1.setUrl(zeichneRaster(c1, rate(n), STUFEN_H)); schild1(frames[n].quelle, fmtZeit(frames[n].t)); }, Math.max(0, altT), false, bereich);
+        (n) => { ov1.setUrl(zeichneRaster(c1, rate(n), STUFEN_H)); zeit1(fmtZeit(frames[n].t)); schild1(frames[n].quelle); }, Math.max(0, altT), false, bereich);
       zl = { ...z, get zeit() { return frames[z.index()].t; } };
       quellband(document.getElementById('quellen-rr'), frames);
       passeQuellband();
