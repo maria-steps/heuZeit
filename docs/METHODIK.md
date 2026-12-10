@@ -89,7 +89,7 @@ Die zwei feinen Modelle zählen gleich, weil sie Schauer oft punktgenau, aber ei
 
 Zwei Arten der Eingabe:
 
-- **Heutage** (Standard, 1 bis 4): Mähen am Tag 1 ab der gewählten Stunde (**08, 09, 10 oder 11 Uhr**, `maehZeiten`), Einfahren fertig am Tag n um **20:00** (`heutageEnde`). Dazwischen jede Stunde trocken, Nächte inklusive. Beispiel: 3 Heutage ab 09:00 = 2 × 24 + 11 = **59 Stunden**. Das Ende wird über den Kalendertag gesucht, an Tagen der Zeitumstellung also 58 oder 60 Stunden. Kein zusätzlicher Puffer.
+- **Heutage** (Standard, 1 bis 4): Mähen am Tag 1 ab der gewählten Stunde, Einfahren fertig am Tag n bis zur gewählten Stunde. Beide Dropdowns stündlich **06:00 bis 22:00** (`heutageUhrzeiten`), Standard **09:00** und **20:00** (`maehenStandard`, `einfahrenStandard`). Dazwischen jede Stunde trocken, Nächte inklusive. Beispiel: 3 Heutage, 09:00 bis 20:00 = 2 × 24 + 11 = **59 Stunden**. Das Ende wird über den Kalendertag gesucht, an Tagen der Zeitumstellung also 58 oder 60 Stunden. Kein eingebauter Puffer; ein Hinweis empfiehlt, beim Einfahren mindestens 2 Stunden Puffer einzurechnen. Bei 1 Heutag muss das Einfahren nach dem Mähen liegen.
 - **Stunden**: freie Stundenzahl ab dem gewählten Beginn (beliebig, 00:00, 09:00, 12:00 oder 18:00; bei „beliebig“ zu jeder vollen Stunde).
 
 Jedes Fenster muss über die **ganze Dauer durchgehend trocken** sein.

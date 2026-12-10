@@ -12,9 +12,10 @@ HZ.config = {
   // Beginn des Trocken-Fensters je Auswahl (Stunde in österreichischer Zeit)
   startZeiten: { 0: '00:00', 9: 'Vormittag', 12: 'Mittag', 18: 'Abend' },
 
-  // Heutage: Mähen am Tag 1 ab der gewählten Stunde, Einfahren am letzten Tag fertig bis heutageEnde (österr. Zeit)
-  maehZeiten: [8, 9, 10, 11],
-  heutageEnde: 20,
+  // Heutage: Mähen am Tag 1 ab der gewählten Stunde, Einfahren am letzten Tag fertig bis zur gewählten Stunde (österr. Zeit)
+  heutageUhrzeiten: [6, 22],   // wählbar von/bis (stündlich)
+  maehenStandard: 9,
+  einfahrenStandard: 20,
 
   cacheMinuten: 15,
 

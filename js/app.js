@@ -71,7 +71,13 @@
   // ---------- Eingaben ----------
   const heutage = () => $('#einheit').value === 'heutage';
   const anzahl = () => Math.max(1, parseInt($('#dauer').value, 10) || 1);
-  const maehStunde = () => parseInt(document.querySelector('input[name=maehen]:checked').value, 10);
+  // Dropdowns Mähen ab / Einfahren bis: stündlich 06:00 bis 22:00
+  const [uVon, uBis] = HZ.config.heutageUhrzeiten;
+  for (const [id, std] of [['#maeh-von', HZ.config.maehenStandard], ['#einfahren-bis', HZ.config.einfahrenStandard]]) {
+    for (let h = uVon; h <= uBis; h++) $(id).add(new Option(`${String(h).padStart(2, '0')}:00`, h, false, h === std));
+  }
+  const maehStunde = () => parseInt($('#maeh-von').value, 10);
+  const einfahrStunde = () => parseInt($('#einfahren-bis').value, 10);
   const startStunde = () => parseInt(document.querySelector('input[name=start]:checked').value, 10);
   const hh = (h) => `${String(h).padStart(2, '0')}:00`;
   // Erklärung unter der Auswahl: was „n Heutage“ genau heißt
@@ -80,8 +86,9 @@
     $('#feld-maehen').hidden = !heutage();
     $('#feld-start').hidden = heutage();
     if (!heutage()) { e.textContent = ''; return; }
-    const n = anzahl(), m = maehStunde(), ende = HZ.config.heutageEnde;
+    const n = anzahl(), m = maehStunde(), ende = einfahrStunde();
     const std = (n - 1) * 24 + ende - m;
+    if (std <= 0) { e.innerHTML = '<strong>Bei 1 Heutag muss das Einfahren nach dem Mähen liegen.</strong>'; return; }
     e.innerHTML = `${n} ${n === 1 ? 'Heutag' : 'Heutage'} = Mähen Tag 1 ab ${hh(m)} bis Einfahren fertig `
       + `${n === 1 ? 'am selben Tag' : `Tag ${n}`} um ${hh(ende)} → <strong>${std} Stunden trocken</strong>${n > 1 ? ', Nächte inklusive' : ''}.`;
   }
@@ -91,7 +98,7 @@
     erklaere();
   });
   $('#dauer').addEventListener('input', erklaere);
-  document.querySelectorAll('input[name=maehen]').forEach((x) => x.addEventListener('change', () => { erklaere(); if (letzteDaten) auswerten(); }));
+  ['#maeh-von', '#einfahren-bis'].forEach((s) => $(s).addEventListener('change', () => { erklaere(); if (letzteDaten) auswerten(); }));
   $('#dauer').max = HZ.config.prognoseTage - 1;
   erklaere();
 
@@ -137,10 +144,10 @@
     const d = letzteDaten;
     const r = HZ.heu.aufbereiten(d);
     const ht = heutage(), n = anzahl();
-    const stunden = ht ? (n - 1) * 24 + HZ.config.heutageEnde - maehStunde() : n;
+    const stunden = ht ? (n - 1) * 24 + einfahrStunde() - maehStunde() : n;
     const start = ht ? maehStunde() : startStunde();
     const fenster = ht
-      ? HZ.heu.sucheHeutage(d.zeiten, r.trocken, n, start, HZ.config.heutageEnde)
+      ? HZ.heu.sucheHeutage(d.zeiten, r.trocken, n, start, einfahrStunde())
       : HZ.heu.sucheFenster(d.zeiten, r.trocken, stunden, start);
     const bereiche = HZ.heu.vereinige(fenster);
 
@@ -148,7 +155,7 @@
     $('#ort-titel').textContent = `${gewaehlt.name}${gewaehlt.zusatz ? ' · ' + gewaehlt.zusatz : ''}`;
 
     const dauerText = ht ? `${n} ${n === 1 ? 'Heutag' : 'Heutagen'}` : `${stunden} Stunden`;
-    const startText = ht ? `(Mähen ab ${hh(start)}, Einfahren bis ${hh(HZ.config.heutageEnde)})`
+    const startText = ht ? `(Mähen ab ${hh(start)}, Einfahren bis ${hh(einfahrStunde())})`
       : { '-1': 'mit beliebigem Beginn', 0: 'ab 00:00', 9: 'ab Vormittag (09:00)', 12: 'ab Mittag (12:00)', 18: 'ab Abend (18:00)' }[start];
     const f = $('#fenster');
     f.innerHTML = '';
