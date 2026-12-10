@@ -365,10 +365,9 @@ HZ.karten = (() => {
     const c = L.control({ position: 'topright' });
     c.onAdd = () => { const d = L.DomUtil.create('div', 'quellschild'); return d; };
     c.addTo(k);
-    return (q, zeit) => {
+    return (q) => {
       const d = c.getContainer(); d.className = `quellschild q-${QUELLEN[q].art}`;
-      d.innerHTML = `<span class="schild-zeit"></span>${QUELLEN[q].text}`;
-      d.firstChild.textContent = zeit || ''; d.firstChild.hidden = !zeit;
+      d.textContent = QUELLEN[q].text;
     };
   }
 
@@ -391,8 +390,8 @@ HZ.karten = (() => {
     const k1 = neueKarte('karte-rr');
     ortMarker(k1);
     const ov1 = L.imageOverlay('data:,', GRENZEN, { attribution: 'INCA, AROME: GeoSphere Austria · ECMWF: Open-Meteo' }).addTo(k1);
-    const zeit1 = zeitSchild(k1); // Tag und Uhrzeit im selben dunklen Stil wie in den anderen Karten
-    const schild1 = quellSchild(k1);
+    const schild1 = quellSchild(k1); // oben das Modell,
+    const zeit1 = zeitSchild(k1);    // darunter als eigenes Schild Tag und Uhrzeit
     const c1 = document.createElement('canvas');
     legende(document.getElementById('legende-rr'), STUFEN_H, 'mm pro Stunde');
     const k2 = neueKarte('karte-summe');
