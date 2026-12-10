@@ -69,15 +69,31 @@
   });
 
   // ---------- Eingaben ----------
-  function stundenGewuenscht() {
-    const n = Math.max(1, parseInt($('#dauer').value, 10) || 1);
-    return $('#einheit').value === 'tage' ? n * 24 : n;
+  const heutage = () => $('#einheit').value === 'heutage';
+  const anzahl = () => Math.max(1, parseInt($('#dauer').value, 10) || 1);
+  const maehStunde = () => parseInt(document.querySelector('input[name=maehen]:checked').value, 10);
+  const startStunde = () => parseInt(document.querySelector('input[name=start]:checked').value, 10);
+  const hh = (h) => `${String(h).padStart(2, '0')}:00`;
+  // Erklärung unter der Auswahl: was „n Heutage“ genau heißt
+  function erklaere() {
+    const e = $('#dauer-erklaerung');
+    $('#feld-maehen').hidden = !heutage();
+    $('#feld-start').hidden = heutage();
+    if (!heutage()) { e.textContent = ''; return; }
+    const n = anzahl(), m = maehStunde(), ende = HZ.config.heutageEnde;
+    const std = (n - 1) * 24 + ende - m;
+    e.innerHTML = `${n} ${n === 1 ? 'Heutag' : 'Heutage'} = Mähen Tag 1 ab ${hh(m)} bis Einfahren fertig `
+      + `${n === 1 ? 'am selben Tag' : `Tag ${n}`} um ${hh(ende)} → <strong>${std} Stunden trocken</strong>${n > 1 ? ', Nächte inklusive' : ''}.`;
   }
   $('#einheit').addEventListener('change', () => {
-    $('#dauer').max = $('#einheit').value === 'tage' ? 4 : 96;
+    $('#dauer').max = heutage() ? HZ.config.prognoseTage - 1 : 96;
     if (+$('#dauer').value > +$('#dauer').max) $('#dauer').value = $('#dauer').max;
+    erklaere();
   });
-  const startStunde = () => parseInt(document.querySelector('input[name=start]:checked').value, 10);
+  $('#dauer').addEventListener('input', erklaere);
+  document.querySelectorAll('input[name=maehen]').forEach((x) => x.addEventListener('change', () => { erklaere(); if (letzteDaten) auswerten(); }));
+  $('#dauer').max = HZ.config.prognoseTage - 1;
+  erklaere();
 
   // ---------- Ablauf ----------
   $('#form').addEventListener('submit', async (ev) => {
@@ -120,16 +136,20 @@
   function auswerten() {
     const d = letzteDaten;
     const r = HZ.heu.aufbereiten(d);
-    const stunden = stundenGewuenscht();
-    const start = startStunde();
-    const fenster = HZ.heu.sucheFenster(d.zeiten, r.trocken, stunden, start);
+    const ht = heutage(), n = anzahl();
+    const stunden = ht ? (n - 1) * 24 + HZ.config.heutageEnde - maehStunde() : n;
+    const start = ht ? maehStunde() : startStunde();
+    const fenster = ht
+      ? HZ.heu.sucheHeutage(d.zeiten, r.trocken, n, start, HZ.config.heutageEnde)
+      : HZ.heu.sucheFenster(d.zeiten, r.trocken, stunden, start);
     const bereiche = HZ.heu.vereinige(fenster);
 
     $('#ergebnis').hidden = false;
     $('#ort-titel').textContent = `${gewaehlt.name}${gewaehlt.zusatz ? ' · ' + gewaehlt.zusatz : ''}`;
 
-    const dauerText = stunden % 24 === 0 ? `${stunden / 24} ${stunden === 24 ? 'Tag' : 'Tage'}` : `${stunden} Stunden`;
-    const startText = { '-1': 'mit beliebigem Beginn', 0: 'ab 00:00', 9: 'ab Vormittag (09:00)', 12: 'ab Mittag (12:00)', 18: 'ab Abend (18:00)' }[start];
+    const dauerText = ht ? `${n} ${n === 1 ? 'Heutag' : 'Heutagen'}` : `${stunden} Stunden`;
+    const startText = ht ? `(Mähen ab ${hh(start)}, Einfahren bis ${hh(HZ.config.heutageEnde)})`
+      : { '-1': 'mit beliebigem Beginn', 0: 'ab 00:00', 9: 'ab Vormittag (09:00)', 12: 'ab Mittag (12:00)', 18: 'ab Abend (18:00)' }[start];
     const f = $('#fenster');
     f.innerHTML = '';
     const p = document.createElement('p');
@@ -139,14 +159,16 @@
         ? bereiche.map((b) => ({ von: d.zeiten[b.i0], bis: d.zeiten[b.i0] + (b.i1 - b.i0) * STUNDE, i0: b.i0, i1: b.i1 }))
         : fenster;
       const wort = start < 0 ? ['Trockenphase', 'Trockenphasen'] : ['mögliches Heuernte-Fenster', 'mögliche Heuernte-Fenster'];
-      p.innerHTML = `<span class="ampel gruen"></span> <strong>${liste.length} ${wort[liste.length === 1 ? 0 : 1]}</strong> mit mindestens ${dauerText} Trockenheit ${startText}:`;
+      p.innerHTML = ht
+        ? `<span class="ampel gruen"></span> <strong>${liste.length} ${wort[liste.length === 1 ? 0 : 1]}</strong> mit ${dauerText} ${startText}:`
+        : `<span class="ampel gruen"></span> <strong>${liste.length} ${wort[liste.length === 1 ? 0 : 1]}</strong> mit mindestens ${dauerText} Trockenheit ${startText}:`;
       f.appendChild(p);
       const ul = document.createElement('ul');
       ul.className = 'fensterliste';
       for (const w of liste) {
         const li = document.createElement('li');
         const modelle = new Set(r.quelle.slice(w.i0, w.i1));
-        li.textContent = `${zeitLabel(w.von)} bis ${zeitLabel(w.bis)}`
+        li.textContent = (ht ? `Mähen ${zeitLabel(w.von)} → einfahren bis ${zeitLabel(w.bis)}` : `${zeitLabel(w.von)} bis ${zeitLabel(w.bis)}`)
           + (start < 0 ? ` (${w.i1 - w.i0} Stunden)` : '')
           + (modelle.has('arome') && modelle.size === 1 ? '' : ' (teils nur ECMWF, unsicherer)');
         ul.appendChild(li);
@@ -154,7 +176,7 @@
       f.appendChild(ul);
     } else {
       const reicht = d.zeiten.length - Math.max(0, d.zeiten.findIndex((t) => start < 0 || teile(t).stunde === start)) >= stunden;
-      p.innerHTML = `<span class="ampel rot"></span> <strong>Kein passendes Fenster</strong> mit ${dauerText} Trockenheit ${startText} in ${d.testDatum ? 'den' : 'den nächsten'} ${HZ.config.prognoseTage} Tagen.`
+      p.innerHTML = `<span class="ampel rot"></span> <strong>Kein passendes Fenster</strong> mit ${ht ? dauerText : `${dauerText} Trockenheit`} ${startText} in ${d.testDatum ? 'den' : 'den nächsten'} ${HZ.config.prognoseTage} Tagen.`
         + (reicht ? '' : ' Die gewünschte Dauer ist länger als der Prognosezeitraum.');
       f.appendChild(p);
     }

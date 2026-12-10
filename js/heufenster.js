@@ -88,6 +88,24 @@ HZ.heu = (() => {
     return fenster;
   }
 
+  // Heutage: Mähen am Tag 1 zur Stunde `maeh`, Einfahren fertig am Tag n um `ende` Uhr; dazwischen durchgehend trocken.
+  // Das Ende wird über den Kalendertag gesucht, damit Sommer-/Winterzeit-Tage (23/25 h) richtig zählen.
+  function sucheHeutage(zeiten, trocken, n, maeh, ende) {
+    const fenster = [];
+    for (let i = 0; i < zeiten.length; i++) {
+      if (teile(zeiten[i]).stunde !== maeh) continue;
+      let tage = 1, j = i + 1, frei = trocken[i] === true;
+      for (; j < zeiten.length && frei; j++) {
+        if (teile(zeiten[j]).tag !== teile(zeiten[j - 1]).tag) tage++;
+        if (tage === n && teile(zeiten[j]).stunde === ende) break;
+        if (trocken[j] !== true) frei = false;
+      }
+      if (j >= zeiten.length) break; // Prognose zu kurz
+      if (frei) fenster.push({ von: zeiten[i], bis: zeiten[j], i0: i, i1: j });
+    }
+    return fenster;
+  }
+
   // überlappende Fenster zu Bereichen zusammenfassen (für die Schraffur)
   function vereinige(fenster) {
     const out = [];
@@ -99,5 +117,5 @@ HZ.heu = (() => {
     return out;
   }
 
-  return { aufbereiten, sucheFenster, vereinige };
+  return { aufbereiten, sucheFenster, sucheHeutage, vereinige };
 })();

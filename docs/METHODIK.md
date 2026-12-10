@@ -87,8 +87,12 @@ Die zwei feinen Modelle zählen gleich, weil sie Schauer oft punktgenau, aber ei
 
 ### 4.2 Fenster
 
-- Eingaben: **Dauer** (Stunden oder Tage) und **Beginn** (beliebig, 00:00, 09:00, 12:00 oder 18:00).
-- Ein Fenster beginnt zur gewählten Uhrzeit (bei „beliebig“ zu jeder vollen Stunde) und muss über die **ganze Dauer durchgehend trocken** sein.
+Zwei Arten der Eingabe:
+
+- **Heutage** (Standard, 1 bis 4): Mähen am Tag 1 ab der gewählten Stunde (**08, 09, 10 oder 11 Uhr**, `maehZeiten`), Einfahren fertig am Tag n um **20:00** (`heutageEnde`). Dazwischen jede Stunde trocken, Nächte inklusive. Beispiel: 3 Heutage ab 09:00 = 2 × 24 + 11 = **59 Stunden**. Das Ende wird über den Kalendertag gesucht, an Tagen der Zeitumstellung also 58 oder 60 Stunden. Kein zusätzlicher Puffer.
+- **Stunden**: freie Stundenzahl ab dem gewählten Beginn (beliebig, 00:00, 09:00, 12:00 oder 18:00; bei „beliebig“ zu jeder vollen Stunde).
+
+Jedes Fenster muss über die **ganze Dauer durchgehend trocken** sein.
 - Überlappende Fenster werden für die Schraffur zusammengefasst; bei „beliebig“ werden sie als Trockenphasen aufgelistet.
 - Luftfeuchte, Sonne, Tau und Wind fließen hier **noch nicht** ein (dafür ist der Tab „Trocknung“ da).
 

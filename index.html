@@ -37,13 +37,24 @@
           <div class="row">
             <input id="dauer" name="dauer" type="number" min="1" max="96" value="2" required>
             <select id="einheit" name="einheit">
-              <option value="tage" selected>Tage</option>
+              <option value="heutage" selected>Heutage</option>
               <option value="stunden">Stunden</option>
             </select>
           </div>
+          <p id="dauer-erklaerung" class="klein"></p>
         </div>
 
-        <div class="field">
+        <div class="field" id="feld-maehen">
+          <span class="label">Mähen ab</span>
+          <div class="chips" role="radiogroup">
+            <label><input type="radio" name="maehen" value="8"> 08:00</label>
+            <label><input type="radio" name="maehen" value="9" checked> 09:00</label>
+            <label><input type="radio" name="maehen" value="10"> 10:00</label>
+            <label><input type="radio" name="maehen" value="11"> 11:00</label>
+          </div>
+        </div>
+
+        <div class="field" id="feld-start" hidden>
           <span class="label">Trocken ab</span>
           <div class="chips" role="radiogroup">
             <label><input type="radio" name="start" value="-1"> beliebig</label>
@@ -243,7 +254,7 @@
     <section id="tab-info" class="tabpanel" role="tabpanel" hidden>
       <div class="card prose">
         <h2>Was zeigt heuZeit?</h2>
-        <p>heuZeit sucht in der Wettervorhersage für deinen Standort nach Zeiträumen, die lang genug trocken sind, um Heu zu machen. Du gibst an, wie lange es mindestens trocken bleiben muss und ab welcher Tageszeit. Passende Zeiträume werden im Meteogramm <strong>grün schraffiert</strong> markiert und darüber aufgelistet.</p>
+        <p>heuZeit sucht in der Wettervorhersage für deinen Standort nach Zeiträumen, die lang genug trocken sind, um Heu zu machen. Du gibst an, wie viele Heutage du brauchst (oder wie viele Stunden es trocken bleiben muss). Passende Zeiträume werden im Meteogramm <strong>grün schraffiert</strong> markiert und darüber aufgelistet.</p>
         <p>Außerdem: Tab „Trocknung“ (wann das Heu nach dem Mähen trocken genug ist), „Aktuelles Wetter“ (Stationsmesswerte, Radar, INCA, Blitze, Satellit) und „Prognosekarten“ (Regen pro Stunde und Regensumme auf der Karte).</p>
 
         <h2>Verwendete Wettermodelle</h2>
@@ -274,7 +285,13 @@
         <p>Die Farberklärung öffnet der Knopf „Legende“ unter dem Meteogramm. Darunter steht, von wann der jeweils neueste Lauf von AROME, C-LAEF, ICON-D2 und ECMWF ist.</p>
 
         <h2>Wann gilt eine Stunde als trocken?</h2>
-        <p>Eine Stunde zählt als trocken, wenn <strong>AROME und ICON-D2</strong> beide weniger als <strong>0,1 mm</strong> Niederschlag rechnen <em>und</em> weder ECMWF noch der C-LAEF-Median mehr als <strong>0,5 mm</strong> zeigen. Die zwei feinen Modelle zählen gleich, weil sie Schauer oft punktgenau, aber ein paar Kilometer oder eine Stunde daneben setzen. Nach dem Ende von AROME und ICON-D2 (ca. 2 Tage) entscheidet ECMWF. Ein Heuernte-Fenster beginnt zur gewählten Uhrzeit (bei „beliebig“ zu jeder vollen Stunde) und muss über die ganze gewählte Dauer durchgehend trocken sein.</p>
+        <p>Eine Stunde zählt als trocken, wenn <strong>AROME und ICON-D2</strong> beide weniger als <strong>0,1 mm</strong> Niederschlag rechnen <em>und</em> weder ECMWF noch der C-LAEF-Median mehr als <strong>0,5 mm</strong> zeigen. Die zwei feinen Modelle zählen gleich, weil sie Schauer oft punktgenau, aber ein paar Kilometer oder eine Stunde daneben setzen. Nach dem Ende von AROME und ICON-D2 (ca. 2 Tage) entscheidet ECMWF. Ein Heuernte-Fenster muss über die ganze gewählte Dauer durchgehend trocken sein, Nächte inklusive:</p>
+        <ul>
+          <li><strong>Heutage:</strong> Mähen am Tag 1 ab der gewählten Uhrzeit (08:00 bis 11:00), Einfahren fertig am letzten Tag um 20:00. Beispiel: 3 Heutage ab 09:00 = Mähen am Montag um 9 Uhr bis Mittwoch 20 Uhr, also 59 Stunden trocken (nicht 72). 1 Heutag = Mähen und Einfahren am selben Tag. An den Tagen der Zeitumstellung zählt die Uhrzeit, nicht die Stundenzahl.</li>
+          <li><strong>Stunden:</strong> freie Stundenzahl ab der gewählten Uhrzeit (bei „beliebig“ ab jeder vollen Stunde).</li>
+        </ul>
+        <p>Im Meteogramm ist der ganze Zeitraum grün schraffiert, in dem die Bedingung erfüllt ist; mehrere passende Mähtage ergeben einen längeren grünen Bereich.</p>
+        <p>
         <p>Die Bewertung ist ein Hilfsmittel und ersetzt nicht den eigenen Blick auf Himmel, Wiese und Wetterbericht. Gewitter, Hagel und Regen in der Umgebung zeigen die Risikozeilen unter dem Meteogramm. Luftfeuchte, Tau, Wind und Verdunstung rechnet der Tab „Trocknung“ mit ein.</p>
 
         <h2>Vorsichtiger Blick in die Zukunft</h2>
