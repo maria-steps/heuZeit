@@ -20,7 +20,7 @@ Alle Zeiten werden intern in UTC abgefragt und in österreichischer Zeit (`Europ
 
 Umschalter **Modus**: Echtzeit (aktuelle Prognose) oder **Testmodus** (archivierte Vorhersage ab einem gewählten Tag, Vorschlag 15. Juli des Vorjahres). Im **Testmodus** kommen ICON-D2, ECMWF und AROME aus der Historical-Forecast-API von Open-Meteo (`geosphere_arome_austria`); C-LAEF gibt es dort nicht.
 
-### 1.2 Umkreis und Zugbahn (Risikozeilen „Umkreis“ und „Zugbahn“)
+### 1.2 Umkreis und Zugbahn (Risikozeilen „bis 30 km“ und „Zugbahn“)
 
 - **21 Punkte**: der Ort selbst, 8 Punkte im Ring 15 km und 12 Punkte im Ring 30 km (`umkreisRinge`).
 - An allen Punkten: `precipitation` von ICON-D2 und ECMWF (Open-Meteo) und `tp` von AROME (GeoSphere).
@@ -61,7 +61,7 @@ Pro Stunde wird ein **Hauptmodell** gewählt: AROME, wenn es für diese Stunde D
 
 Jede Zeile hat je Stunde eine Stufe: 0 = grün (kaum Risiko), 1 = gelb, 2 = orange, 3 = rot, grau = keine Daten.
 
-Reihenfolge in drei Blöcken, getrennt durch eine kleine Lücke (`risikoAbstand`): **ICON-D2, AROME, ECMWF** (Regen am Ort) · **C-LAEF, Gewitter, Hagel** (alles aus dem C-LAEF-Ensemble, am Ort) · **Umkreis, Zugbahn** (Umkreis). Die ersten beiden Blöcke sind Punktprognosen für den Ort.
+Reihenfolge in drei Blöcken, jeder mit Überschrift (`RISIKO_TITEL` in `meteogramm.js`, Platz `risikoTitel`): **Regen am Ort** (ICON-D2, AROME, ECMWF, C-LAEF) · **Regen im Umkreis** (bis 30 km, Zugbahn) · **Gewitter und Hagel am Ort (C-LAEF)** (Gewitter, Hagel).
 
 | Zeile | Berechnung |
 |---|---|
@@ -69,7 +69,7 @@ Reihenfolge in drei Blöcken, getrennt durch eine kleine Lücke (`risikoAbstand`
 | **C-LAEF** | Stufe = Maximum aus (Stufe des Medians p50), (Stufe von p90 minus 1) und (gelb, sobald p90 ≥ 0,1 mm/h). Heißt: Regen nur in einigen Läufen → gelb; im Median → volle Stufe |
 | **Gewitter** (C-LAEF) | gelb: CAPE p90 ≥ 300 J/kg und Niederschlag p90 ≥ 0,2 mm/h · orange: CAPE p90 ≥ 1000 und p90 ≥ 0,5 · rot: CAPE p50 ≥ 1000 und p90 ≥ 1 |
 | **Hagel** (C-LAEF, grobe Abschätzung) | gelb: CAPE p90 ≥ 1000 und Niederschlag p90 ≥ 2 mm/h · orange: CAPE p90 ≥ 1500 und p90 ≥ 3 · rot: CAPE p50 ≥ 1500 und p90 ≥ 5 |
-| **Umkreis** (30 km) | höchster Niederschlag an den 21 Umkreispunkten (alle drei Modelle), gleiche Stufen wie oben. Zeigt Schauer und Gewitter in der Nähe |
+| **bis 30 km** (Block „Regen im Umkreis“) | höchster Niederschlag an den 21 Umkreispunkten (alle drei Modelle), gleiche Stufen wie oben. Zeigt Schauer und Gewitter in der Nähe |
 | **Zugbahn** | Nur Umkreispunkte im Kegel **±60°** um die Richtung, **aus der** der 700-hPa-Wind kommt (Vektormittel aus ICON-D2 und ECMWF). Anteil p = (Punkte × Modelle mit ≥ 0,1 mm/h) / (alle Punkte × Modelle im Kegel). Gelb ab 10 %, orange ab 30 %, rot ab 60 %. Bei Höhenwind unter 10 km/h zählt der ganze Umkreis |
 
 C-LAEF liefert keine eigene Hagelgröße; Gewitter und Hagel sind daher Signale aus Labilität (CAPE) plus kräftigem Schauer.
