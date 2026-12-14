@@ -61,7 +61,7 @@ Pro Stunde wird ein **Hauptmodell** gewählt: AROME, wenn es für diese Stunde D
 
 Jede Zeile hat je Stunde eine Stufe: 0 = grün (kaum Risiko), 1 = gelb, 2 = orange, 3 = rot, grau = keine Daten.
 
-Reihenfolge in drei Blöcken, getrennt durch eine kleine Lücke (`risikoAbstand`): **ICON-D2, AROME, C-LAEF, ECMWF** (Regen am Ort) · **Gewitter, Hagel** (C-LAEF am Ort) · **30 km, Zugbahn** (Umkreis, Beschriftung „Umkreis“). Die ersten beiden Blöcke sind Punktprognosen für den Ort.
+Reihenfolge in drei Blöcken, getrennt durch eine kleine Lücke (`risikoAbstand`): **ICON-D2, AROME, ECMWF** (Regen am Ort) · **C-LAEF, Gewitter, Hagel** (alles aus dem C-LAEF-Ensemble, am Ort) · **30 km, Zugbahn** (Umkreis, Beschriftung „Umkreis“). Die ersten beiden Blöcke sind Punktprognosen für den Ort.
 
 | Zeile | Berechnung |
 |---|---|

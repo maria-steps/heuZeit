@@ -68,21 +68,21 @@ HZ.meteogramm = (() => {
     });
     return s;
   }
-  // Gruppen (durch eine kleine Lücke getrennt): 0 = Regen je Modell am Ort, 1 = Gewitter/Hagel am Ort, 2 = Umkreis
+  // Gruppen (durch eine kleine Lücke getrennt): 0 = Regen ICON-D2/AROME/ECMWF am Ort, 1 = C-LAEF-Ensemble (Regen, Gewitter, Hagel) am Ort, 2 = Umkreis
   function risikoZeilen(d) {
     const c = d.claef;
     const rr = (m) => d.zeiten.map((_, i) => stufeRR(m && m.rr ? m.rr[i] : null));
     return [
       { gruppe: 0, name: 'ICON-D2', s: rr(d.icon) },
       { gruppe: 0, name: 'AROME', s: rr(d.arome) },
+      { gruppe: 0, name: 'ECMWF', s: rr(d.ecmwf) },
       {
-        gruppe: 0, name: 'C-LAEF', s: d.zeiten.map((_, i) => {
+        gruppe: 1, name: 'C-LAEF', s: d.zeiten.map((_, i) => {
           if (!c || !c.tp_p90 || c.tp_p90[i] == null) return null;
           const p50 = c.tp_p50[i] || 0, p90 = c.tp_p90[i] || 0;
           return Math.max(stufeRR(p50), stufeRR(p90) - 1, p90 >= RK.rrStufen[0] ? 1 : 0);
         }),
       },
-      { gruppe: 0, name: 'ECMWF', s: rr(d.ecmwf) },
       { gruppe: 1, name: 'Gewitter', s: d.zeiten.map((_, i) => stufeKonv(c, i, RK.gewitter)) },
       { gruppe: 1, name: 'Hagel', s: d.zeiten.map((_, i) => stufeKonv(c, i, RK.hagel)) },
       { gruppe: 2, name: '30 km', s: d.zeiten.map((_, i) => stufeRR(d.umkreis ? d.umkreis[i] : null)) },
