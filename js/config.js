@@ -17,6 +17,10 @@ HZ.config = {
   maehenStandard: 9,
   einfahrenStandard: 20,
 
+  // Heufenster: an jedem Tag des Fensters muss die Tageshöchsttemperatur (Hauptmodell) mindestens so hoch sein (°C).
+  // Trockene, aber zu kühle Fenster werden gelb schraffiert.
+  heufensterTmaxMin: 15,
+
   cacheMinuten: 15,
 
   // Heutrocknung (Tab „Trocknung“). Quellen und Begründung im Info-Tab.

@@ -154,11 +154,16 @@
     const ht = heutage(), n = anzahl();
     const stunden = ht ? (n - 1) * 24 + einfahrStunde() - maehStunde() : n;
     const start = ht ? maehStunde() : startStunde();
-    const fenster = ht
+    const alleFenster = ht
       ? HZ.heu.sucheHeutage(d.zeiten, r.trocken, n, start, einfahrStunde())
       : HZ.heu.sucheFenster(d.zeiten, r.trocken, stunden, start);
+    // Temperatur: an jedem Tag des Fensters mindestens heufensterTmaxMin °C, sonst nur „trocken, aber zu kühl“ (gelb)
+    const tGrenze = HZ.config.heufensterTmaxMin;
+    const { warm: fenster, kalt } = HZ.heu.nachTemperatur(alleFenster, d.zeiten, r.t, tGrenze);
     // Heutage: Schraffur über die ganze Trockenphase; Stunden: wie gewählt
-    const bereiche = HZ.heu.vereinige(ht ? HZ.heu.trockenphasen(fenster, r.trocken) : fenster);
+    const phasen = (w) => HZ.heu.vereinige(ht ? HZ.heu.trockenphasen(w, r.trocken) : w);
+    const bereiche = phasen(fenster);
+    const gelb = phasen(kalt).filter((g) => !bereiche.some((b) => g.i0 < b.i1 && b.i0 < g.i1));
 
     $('#ergebnis').hidden = false;
     $('#ort-titel').textContent = `${gewaehlt.name}${gewaehlt.zusatz ? ' · ' + gewaehlt.zusatz : ''}`;
@@ -190,6 +195,22 @@
         ul.appendChild(li);
       }
       f.appendChild(ul);
+    } else if (kalt.length) {
+      const liste = start < 0
+        ? gelb.map((b) => ({ von: d.zeiten[b.i0], bis: d.zeiten[b.i0] + (b.i1 - b.i0) * STUNDE, i0: b.i0, i1: b.i1 }))
+        : kalt;
+      p.innerHTML = `<span class="ampel gelb"></span> <strong>Es gibt trockene Phasen, aber aktuell kein geeignetes Heufenster</strong> (unter ${tGrenze} °C):`;
+      f.appendChild(p);
+      const ul = document.createElement('ul');
+      ul.className = 'fensterliste kuehl';
+      for (const w of liste) {
+        const li = document.createElement('li');
+        const tm = w.tmax ?? HZ.heu.nachTemperatur([w], d.zeiten, r.t, tGrenze).kalt[0]?.tmax;
+        li.textContent = (ht ? `Mähen ${zeitLabel(w.von)} → einfahren bis ${zeitLabel(w.bis)}` : `${zeitLabel(w.von)} bis ${zeitLabel(w.bis)}`)
+          + (tm != null ? ` (kühlster Tag max. ${Math.round(tm)} °C)` : '');
+        ul.appendChild(li);
+      }
+      f.appendChild(ul);
     } else {
       const reicht = d.zeiten.length - Math.max(0, d.zeiten.findIndex((t) => start < 0 || teile(t).stunde === start)) >= stunden;
       p.innerHTML = `<span class="ampel rot"></span> <strong>Kein passendes Fenster</strong> mit ${ht ? dauerText : `${dauerText} Trockenheit`} ${startText} in ${d.testDatum ? 'den' : 'den nächsten'} ${HZ.config.prognoseTage} Tagen.`
@@ -197,7 +218,7 @@
       f.appendChild(p);
     }
 
-    HZ.meteogramm.zeichne($('#meteogramm'), d, r, bereiche, $('#tooltip'));
+    HZ.meteogramm.zeichne($('#meteogramm'), d, r, bereiche, $('#tooltip'), gelb);
     try { HZ.trocknung.aktualisiere(d, r); } catch (e) { console.error(e); }
     if (gewaehlt) HZ.ausblick.aktualisiere(d, gewaehlt);
     if (gewaehlt) wettertext(gewaehlt);

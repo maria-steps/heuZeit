@@ -106,6 +106,31 @@ HZ.heu = (() => {
     return fenster;
   }
 
+  // Tageshöchsttemperatur (Hauptmodell) je Kalendertag
+  function tagesMaxima(zeiten, t) {
+    const m = {};
+    zeiten.forEach((z, i) => {
+      if (t[i] == null) return;
+      const k = `${teile(z).tag}.${teile(z).monat}`;
+      m[k] = m[k] == null ? t[i] : Math.max(m[k], t[i]);
+    });
+    return m;
+  }
+
+  // Fenster nach Temperatur trennen: warm = an jedem berührten Tag Tmax >= Schwelle
+  function nachTemperatur(fenster, zeiten, t, schwelle) {
+    const tm = tagesMaxima(zeiten, t);
+    const warm = [], kalt = [];
+    for (const f of fenster) {
+      const tage = new Set();
+      for (let i = f.i0; i < Math.min(f.i1, zeiten.length); i++) tage.add(`${teile(zeiten[i]).tag}.${teile(zeiten[i]).monat}`);
+      const werte = [...tage].map((k) => tm[k]).filter((x) => x != null);
+      const tmax = werte.length ? Math.min(...werte) : null;
+      (tmax != null && tmax >= schwelle ? warm : kalt).push({ ...f, tmax });
+    }
+    return { warm, kalt };
+  }
+
   // Schraffur: jedes Fenster auf die ganze umgebende Trockenphase erweitern (auch vor dem Mähen / nach dem Einfahren)
   function trockenphasen(fenster, trocken) {
     return fenster.map((f) => {
@@ -127,5 +152,5 @@ HZ.heu = (() => {
     return out;
   }
 
-  return { aufbereiten, sucheFenster, sucheHeutage, trockenphasen, vereinige };
+  return { aufbereiten, sucheFenster, sucheHeutage, trockenphasen, vereinige, tagesMaxima, nachTemperatur };
 })();
