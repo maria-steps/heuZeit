@@ -77,8 +77,8 @@ button { font: inherit; cursor: pointer; }
 .lg-rf { height: 2px; background: #0ca678; vertical-align: 3px; }
 .lg-wolke { background: linear-gradient(90deg, #d5d7da, #5f6670); }
 .lg-sonne { background: linear-gradient(90deg, #fff9db, #ffd43b); }
-.lg-kuehl { background: repeating-linear-gradient(45deg, rgba(240,140,0,.6) 0 3px, rgba(240,140,0,.08) 3px 7px); outline: 1.5px solid #f08c00; }
-.lg-fenster { background: repeating-linear-gradient(45deg, rgba(47,158,68,.6) 0 3px, rgba(47,158,68,.08) 3px 7px); outline: 1.5px solid #2f9e44; }
+.lg-kuehl { background: repeating-linear-gradient(45deg, rgba(240,140,0,0.33) 0 3px, rgba(240,140,0,0.04) 3px 7px); outline: 1.5px solid #f08c00; }
+.lg-fenster { background: repeating-linear-gradient(45deg, rgba(47,158,68,0.33) 0 3px, rgba(47,158,68,0.04) 3px 7px); outline: 1.5px solid #2f9e44; }
 
 .klein { font-size: .82rem; color: var(--grau); }
 .prose { line-height: 1.55; }
