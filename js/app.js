@@ -196,21 +196,8 @@
       }
       f.appendChild(ul);
     } else if (kalt.length) {
-      const liste = start < 0
-        ? gelb.map((b) => ({ von: d.zeiten[b.i0], bis: d.zeiten[b.i0] + (b.i1 - b.i0) * STUNDE, i0: b.i0, i1: b.i1 }))
-        : kalt;
-      p.innerHTML = `<span class="ampel gelb"></span> <strong>Es gibt trockene Phasen, aber aktuell kein geeignetes Heufenster</strong> (unter ${tGrenze} °C):`;
+      p.innerHTML = '<span class="ampel gelb"></span> Es gibt zwar trockene Phasen, aber aufgrund des Temperaturniveaus aktuell kein geeignetes Heufenster.';
       f.appendChild(p);
-      const ul = document.createElement('ul');
-      ul.className = 'fensterliste kuehl';
-      for (const w of liste) {
-        const li = document.createElement('li');
-        const tm = w.tmax ?? HZ.heu.nachTemperatur([w], d.zeiten, r.t, tGrenze).kalt[0]?.tmax;
-        li.textContent = (ht ? `Mähen ${zeitLabel(w.von)} → einfahren bis ${zeitLabel(w.bis)}` : `${zeitLabel(w.von)} bis ${zeitLabel(w.bis)}`)
-          + (tm != null ? ` (kühlster Tag max. ${Math.round(tm)} °C)` : '');
-        ul.appendChild(li);
-      }
-      f.appendChild(ul);
     } else {
       const reicht = d.zeiten.length - Math.max(0, d.zeiten.findIndex((t) => start < 0 || teile(t).stunde === start)) >= stunden;
       p.innerHTML = `<span class="ampel rot"></span> <strong>Kein passendes Fenster</strong> mit ${ht ? dauerText : `${dauerText} Trockenheit`} ${startText} in ${d.testDatum ? 'den' : 'den nächsten'} ${HZ.config.prognoseTage} Tagen.`

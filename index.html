@@ -4,7 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>heuZeit</title>
+  <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="img/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="img/favicon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <meta name="description" content="heuZeit – Wetterprognose für die Heuernte in Österreich">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
@@ -301,7 +304,7 @@
           <li><strong>Heutage:</strong> Mähen am Tag 1 zur gewählten Uhrzeit (ab da muss es trocken sein), Einfahren fertig am letzten Tag bis zur gewählten Uhrzeit (beides stündlich von 06:00 bis 22:00 wählbar, Standard 09:00 und 20:00). Beim Einfahren am besten mindestens 2 Stunden Puffer einrechnen. Beispiel: 3 Heutage ab 09:00 = Mähen am Montag um 9 Uhr bis Mittwoch 20 Uhr, also 59 Stunden trocken (nicht 72). 1 Heutag = Mähen und Einfahren am selben Tag. An den Tagen der Zeitumstellung zählt die Uhrzeit, nicht die Stundenzahl.</li>
           <li><strong>Stunden:</strong> freie Stundenzahl ab der gewählten Uhrzeit (bei „beliebig“ ab jeder vollen Stunde).</li>
         </ul>
-        <p>Im Meteogramm ist die ganze trockene Phase grün schraffiert, in der mindestens ein passendes Fenster liegt, also auch trockene Stunden vor dem Mähen und nach dem Einfahren. Mehrere passende Mähtage ergeben einen längeren grünen Bereich. Die Liste über dem Meteogramm nennt die einzelnen Fenster vom Mähen bis zum Einfahren. Gibt es nur trockene Fenster, die zu kühl sind, steht dort „Es gibt trockene Phasen, aber aktuell kein geeignetes Heufenster“, und die Phasen sind gelb schraffiert, mit der Höchsttemperatur des kühlsten Tages.</p>
+        <p>Im Meteogramm ist die ganze trockene Phase grün schraffiert, in der mindestens ein passendes Fenster liegt, also auch trockene Stunden vor dem Mähen und nach dem Einfahren. Mehrere passende Mähtage ergeben einen längeren grünen Bereich. Die Liste über dem Meteogramm nennt die einzelnen Fenster vom Mähen bis zum Einfahren. Gibt es nur trockene Fenster, die zu kühl sind, werden keine Termine vorgeschlagen. Es steht dann nur „Es gibt zwar trockene Phasen, aber aufgrund des Temperaturniveaus aktuell kein geeignetes Heufenster“, und die Phasen sind im Meteogramm gelb schraffiert.</p>
         <p>
         <p>Die Bewertung ist ein Hilfsmittel und ersetzt nicht den eigenen Blick auf Himmel, Wiese und Wetterbericht. Gewitter, Hagel und Regen in der Umgebung zeigen die Risikozeilen unter dem Meteogramm. Luftfeuchte, Tau, Wind und Verdunstung rechnet der Tab „Trocknung“ mit ein.</p>
 
