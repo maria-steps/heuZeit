@@ -1,0 +1,202 @@
+:root {
+  --gruen: #2f9e44; --gruen-dunkel: #1f6f30; --heu: #e9c46a;
+  --text: #212529; --grau: #868e96; --hg: #f6f4ec; --karte: #fff; --rand: #e3ded0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text); background: var(--hg);
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
+main { width: 100%; max-width: 1100px; margin: 0 auto; padding: 12px; flex: 1; }
+
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  padding: 10px 16px; background: var(--gruen-dunkel); color: #fff;
+}
+.brand { margin: 0; font-size: 1.7rem; letter-spacing: .5px; }
+.brand span { color: var(--heu); }
+.tabs { display: flex; gap: 4px; }
+.tab {
+  border: 0; background: transparent; color: #e6f2e8; font-size: 1rem; padding: 8px 14px;
+  border-radius: 8px; cursor: pointer;
+}
+.tab.active { background: rgba(255,255,255,.18); color: #fff; font-weight: 600; }
+
+.card { background: var(--karte); border: 1px solid var(--rand); border-radius: 12px; padding: 16px; margin-bottom: 12px; position: relative; }
+.card h2 { margin: 0 0 8px; font-size: 1.25rem; }
+.card h3 { margin: 0 0 8px; font-size: 1.05rem; }
+
+.form { display: grid; gap: 14px; }
+.field label, .field .label { display: block; font-weight: 600; margin-bottom: 6px; }
+.row { display: flex; gap: 8px; }
+input[type=text], input[type=number], select {
+  font: inherit; padding: 10px 12px; border: 1px solid #ced4da; border-radius: 8px; background: #fff; min-width: 0;
+}
+#ort { flex: 1; }
+#dauer { width: 90px; }
+button { font: inherit; cursor: pointer; }
+.primary { background: var(--gruen); color: #fff; border: 0; border-radius: 8px; padding: 12px 18px; font-weight: 600; justify-self: start; }
+.primary:hover { background: var(--gruen-dunkel); }
+.secondary { background: #fff; border: 1px solid #ced4da; border-radius: 8px; padding: 0 12px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips label {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px;
+  border: 1px solid #ced4da; border-radius: 999px; background: #fff; cursor: pointer; font-weight: 400;
+}
+.chips label:has(input:checked) { border-color: var(--gruen); background: #ebfbee; }
+
+.treffer { list-style: none; margin: 6px 0 0; padding: 0; border: 1px solid #ced4da; border-radius: 8px; overflow: hidden; }
+.treffer button { width: 100%; text-align: left; padding: 10px 12px; border: 0; border-bottom: 1px solid #f1f3f5; background: #fff; }
+.treffer button:hover { background: #f8f9fa; }
+
+.status { padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; background: #e7f5ff; }
+.status.fehler { background: #ffe3e3; }
+.status.warnung { background: #fff3bf; }
+
+.ampel { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; }
+.ampel.gruen { background: var(--gruen); }
+.ampel.rot { background: #e03131; }
+.fensterliste { margin: 6px 0 0; padding-left: 22px; }
+
+.chart-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.meteogramm { display: block; font-family: inherit; touch-action: pan-x; }
+.tooltip {
+  position: absolute; z-index: 5; width: min(240px, calc(100% - 8px)); pointer-events: none;
+  background: rgba(33,37,41,.92); color: #fff; padding: 8px 10px; border-radius: 8px; font-size: .82rem; line-height: 1.4;
+}
+.tooltip .klein { color: #ced4da; }
+
+.legende { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .85rem; }
+.lg { display: inline-block; width: 22px; height: 12px; margin-right: 6px; vertical-align: -1px; border-radius: 2px; }
+.lg-arome { height: 3px; background: #d6336c; vertical-align: 3px; }
+.lg-fallback { height: 0; border-top: 2px dashed #d6336c; vertical-align: 3px; border-radius: 0; }
+.lg-tband { background: #f6c4d4; }
+.lg-rain { background: #1c7ed6; }
+.lg-rband { background: #a5d8ff; }
+.lg-schnee { background: #9c36b5; }
+.lg-rf { height: 2px; background: #0ca678; vertical-align: 3px; }
+.lg-wolke { background: linear-gradient(90deg, #d5d7da, #5f6670); }
+.lg-sonne { background: linear-gradient(90deg, #fff9db, #ffd43b); }
+.lg-fenster { background: repeating-linear-gradient(45deg, rgba(47,158,68,.6) 0 3px, rgba(47,158,68,.08) 3px 7px); outline: 1.5px solid #2f9e44; }
+
+.klein { font-size: .82rem; color: var(--grau); }
+.prose { line-height: 1.55; }
+.prose h2 { margin-top: 20px; }
+.prose h2:first-child { margin-top: 0; }
+.prose table { border-collapse: collapse; width: 100%; font-size: .9rem; display: block; overflow-x: auto; }
+.prose th, .prose td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e9ecef; }
+.prose a { color: var(--gruen-dunkel); }
+
+.fuss { text-align: center; font-size: .8rem; color: var(--grau); padding: 16px; }
+
+@media (max-width: 600px) {
+  .brand { font-size: 1.4rem; }
+  main { padding: 8px; }
+  .card { padding: 12px; }
+}
+
+.testmodus { margin-top: 8px; }
+.testmodus input { margin-top: 4px; }
+.status.test { background: #f3d9fa; }
+
+.tabs { flex-wrap: wrap; }
+.karte { height: 420px; border-radius: 8px; border: 1px solid var(--rand); background: #dfe3e8; }
+.karten-raster { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.karten-raster > * { min-width: 0; }
+.karten-raster .card { margin-bottom: 0; }
+@media (max-width: 900px) { .karten-raster { grid-template-columns: minmax(0, 1fr); } }
+.zeitleiste { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.zeitleiste input { flex: 1; }
+.zeitleiste .play { border: 1px solid #ced4da; background: #fff; border-radius: 6px; width: 38px; height: 32px; }
+.zeitlabel { font-size: .9rem; font-variant-numeric: tabular-nums; min-width: 12em; }
+@media (max-width: 600px) { .zeitleiste { flex-wrap: wrap; } .zeitlabel { min-width: 0; flex-basis: 100%; } }
+.farblegende { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 8px; font-size: .8rem; align-items: center; }
+.farblegende i { display: inline-block; width: 16px; height: 10px; margin-right: 3px; border-radius: 2px; }
+.doppelregler { position: relative; height: 36px; margin-top: 10px; touch-action: none; cursor: pointer; }
+.doppelregler .spur { position: absolute; left: 0; right: 0; top: 15px; height: 6px; background: #e9ecef; border-radius: 3px; }
+.doppelregler .band { position: absolute; top: 0; height: 6px; background: #1c7ed6; border-radius: 3px; }
+.doppelregler input { position: absolute; left: 0; width: 100%; top: 4px; height: 28px; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
+.doppelregler input::-webkit-slider-thumb { pointer-events: auto; -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 3px solid #1c7ed6; box-shadow: 0 1px 3px rgba(0,0,0,.3); cursor: grab; }
+.doppelregler input::-moz-range-thumb { pointer-events: auto; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 3px solid #1c7ed6; box-shadow: 0 1px 3px rgba(0,0,0,.3); cursor: grab; }
+.marken { position: relative; height: 16px; font-size: .72rem; color: var(--grau); }
+.marken span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+
+/* Grenzlinien über dem Satellitenbild gelb einfärben, damit sie auf Wolken sichtbar sind */
+.grenzen { filter: brightness(0) invert(85%) sepia(80%) saturate(900%) hue-rotate(5deg); opacity: 0.9; }
+.blitzkarte iframe { width: 100%; height: 100%; border: 0; display: block; }
+
+/* Quellen-Kennzeichnung bei den Prognosekarten: Nowcast vs. Wettermodell */
+.quellband { position: relative; height: 18px; margin: 4px 0 2px; font-size: .68rem; }
+#quellen-summe { margin-left: 0; }
+.quellband span { position: absolute; top: 0; height: 18px; line-height: 18px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0 4px; box-sizing: border-box; border-right: 2px solid #fff; color: #fff; font-weight: 600; }
+.q-nowcast { background: #e8590c; }
+.q-modell { background: #2b8a3e; }
+.q-modell2 { background: #5c940d; }
+.q-modell3 { background: #1971c2; }
+.q-leer { background: #adb5bd; }
+.modellwahl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
+.modellwahl .einzeln { display: flex; flex-wrap: wrap; gap: 6px; }
+.modellwahl button { border: 1px solid var(--rand); background: var(--karte); color: var(--text); border-radius: 6px; padding: 5px 10px; font-size: .85rem; cursor: pointer; }
+.modellwahl button.kombi { padding: 9px 20px; font-size: 1.05rem; font-weight: 700; }
+.modellwahl button[aria-pressed="true"] { background: var(--gruen); border-color: var(--gruen); color: #fff; }
+.quellschild { padding: 4px 8px; border-radius: 4px; color: #fff; font-weight: 700; font-size: .8rem; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.zeitschild { background: rgba(33,37,41,.85); font-size: .95rem; }
+.zeitschild:empty { display: none; }
+.quellleg { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: .75rem; color: var(--grau); margin-bottom: 4px; }
+.quellleg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+
+/* Stationsmesswerte */
+#station-wahl { width: 100%; margin-bottom: 8px; }
+.stationen-grafik { overflow-x: auto; }
+.stationsgrafik { display: block; width: 100%; min-width: 560px; height: auto; font-family: inherit; }
+
+/* Tab Trocknung */
+.trocknung-zahlen { flex-wrap: wrap; gap: 16px; }
+.trocknung-zahlen input { width: 90px; }
+.ampel.gelb { background: #f59f00; }
+.ampel.grau { background: #adb5bd; }
+.ampel.info { background: #fff; border: 2px solid #74c0fc; width: 10px; height: 10px; }
+.kandidat { border-top: 1px solid var(--rand); padding: 12px 0 8px; }
+.kandidat .k-kopf { margin-bottom: 4px; }
+.k-ampeltext { font-size: .82rem; color: var(--grau); margin-left: 4px; }
+.kandidat.a-rot .k-kopf strong, .kandidat.a-grau .k-kopf strong { color: #6c757d; }
+.streifen { display: block; margin-top: 6px; }
+.gruende { list-style: none; margin: 6px 0 0; padding: 0; font-size: .88rem; }
+.gruende li { margin: 2px 0; }
+.lg-trocken { background: rgba(47,158,68,.35); border-top: 1px solid #2f9e44; }
+.lg-einfahren { background: #e9c46a; }
+.lg-puffer { background: repeating-linear-gradient(45deg, rgba(232,89,12,.5) 0 2px, transparent 2px 5px); outline: 1px solid #e8590c; }
+.lg-nacht { background: #e8ecf3; }
+.weitere-termine { margin-top: 10px; } .weitere-termine summary { cursor: pointer; color: var(--grau); font-size: .9rem; padding: 6px 0; }
+
+/* Vorsichtiger Blick in die Zukunft */
+.ausblick-leiste { display: flex; gap: 6px; padding: 4px 0 8px; }
+.ausblick-tag { flex: 0 0 84px; border-radius: 8px; padding: 6px 4px; text-align: center; border: 1px solid var(--rand); background: var(--karte); font-size: .8rem; line-height: 1.35; }
+.ausblick-tag.a-gruen { background: #ebfbee; border-color: #8ce99a; }
+.ausblick-tag.a-gelb { background: #fff9db; border-color: #ffe066; }
+.ausblick-tag.a-rot { background: #fff5f5; border-color: #ffa8a8; }
+.ausblick-tag .at-datum { font-weight: 700; }
+.ausblick-tag .ampel { width: 16px; height: 16px; margin: 3px 0; }
+.ausblick-tag .at-temp { font-weight: 700; font-size: .95rem; white-space: nowrap; }
+.ausblick-tag .at-max { font-weight: 400; font-size: .7rem; color: var(--grau); }
+.legende-box { margin-top: 8px; }
+.legende-box summary { display: inline-block; cursor: pointer; list-style: none; padding: 4px 12px; border: 1px solid var(--rand); border-radius: 6px; background: var(--karte); font-size: .85rem; }
+.legende-box summary::-webkit-details-marker { display: none; }
+.legende-box summary::before { content: "▸ "; }
+.legende-box[open] summary::before { content: "▾ "; }
+.legende-box[open] summary { margin-bottom: 6px; }
+.modell-info { position: relative; }
+.modell-info summary { list-style: none; cursor: pointer; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--rand); background: var(--karte); display: flex; align-items: center; justify-content: center; font-size: 1rem; color: var(--grau); }
+.modell-info summary::-webkit-details-marker { display: none; }
+.modell-info[open] summary { background: var(--gruen); border-color: var(--gruen); color: #fff; }
+.modell-info-text { position: absolute; z-index: 1000; top: 34px; left: 0; width: min(420px, 85vw); background: var(--karte); border: 1px solid var(--rand); border-radius: 8px; padding: 4px 12px; box-shadow: 0 4px 14px rgba(0,0,0,.15); font-size: .85rem; }
+.modellwahl { position: relative; z-index: 1100; }
+.fuss a { color: var(--grau); }
+#tab-trocknung { position: relative; }
+.spielerei { position: absolute; top: 14px; right: -6px; z-index: 5; transform: rotate(12deg); background: #fff3bf; color: #a05a00; border: 2px dashed #f08c00; border-radius: 6px; padding: 3px 12px; font-weight: 700; font-size: .95rem; letter-spacing: .03em; pointer-events: none; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+.uhrzeiten { gap: 12px; flex-wrap: wrap; }
+.uhrzeiten label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: .9rem; }
+.uhrzeiten select { width: 130px; flex: none; }
+.uhrzeiten { position: relative; align-items: flex-end; }
+.uhrzeit-info { position: static; margin-bottom: 6px; }
+.uhrzeit-info .modell-info-text { left: 0; top: 100%; margin-top: 6px; }
