@@ -108,11 +108,11 @@ HZ.meteogramm = (() => {
     // Muster für die Schraffur
     const defs = el('defs', {}, svg);
     const pat = el('pattern', { id: 'schraffur', width: 8, height: 8, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
-    el('rect', { width: 8, height: 8, fill: FARBE.fenster, 'fill-opacity': 0.08 }, pat);
-    el('line', { x1: 0, y1: 0, x2: 0, y2: 8, stroke: FARBE.fenster, 'stroke-width': 3, 'stroke-opacity': 0.4 }, pat);
+    el('rect', { width: 8, height: 8, fill: FARBE.fenster, 'fill-opacity': 0.04 }, pat);
+    el('line', { x1: 0, y1: 0, x2: 0, y2: 8, stroke: FARBE.fenster, 'stroke-width': 3, 'stroke-opacity': 0.18 }, pat);
     const patG = el('pattern', { id: 'schraffur-gelb', width: 8, height: 8, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
-    el('rect', { width: 8, height: 8, fill: FARBE.kuehl, 'fill-opacity': 0.08 }, patG);
-    el('line', { x1: 0, y1: 0, x2: 0, y2: 8, stroke: FARBE.kuehl, 'stroke-width': 3, 'stroke-opacity': 0.45 }, patG);
+    el('rect', { width: 8, height: 8, fill: FARBE.kuehl, 'fill-opacity': 0.04 }, patG);
+    el('line', { x1: 0, y1: 0, x2: 0, y2: 8, stroke: FARBE.kuehl, 'stroke-width': 3, 'stroke-opacity': 0.18 }, patG);
 
     // --- Hintergrund: Sonne / Tag / Nacht hinter Wolken und Niederschlag, Temperatur nur leicht Tag/Nacht
     const hg = el('g', {}, svg);
@@ -203,7 +203,7 @@ HZ.meteogramm = (() => {
       for (const b of liste) {
         el('rect', {
           x: spalte(b.i0), width: (b.i1 - b.i0) * PX, y: Y.temp, height: Y.rr + Y.rrH - Y.temp,
-          fill: `url(#${muster})`, stroke: farbe, 'stroke-width': 1.5, rx: 2,
+          fill: `url(#${muster})`, stroke: farbe, 'stroke-width': 1.2, 'stroke-opacity': 0.8, rx: 2,
         }, svg);
       }
     };

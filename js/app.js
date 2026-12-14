@@ -47,7 +47,10 @@
     }
     liste.hidden = treffer.length === 0;
   }
+  // Liegt der Ort in den Rechengebieten von AROME und ICON-D2? Nur einmal je Ort prüfen, Ergebnis bleibt am Ort gespeichert.
+  const imRechteck = (g, lat, lon) => lat >= g.latMin && lat <= g.latMax && lon >= g.lonMin && lon <= g.lonMax;
   function waehle(t) {
+    if (!t.gebiet) t.gebiet = { arome: imRechteck(HZ.config.gebiete.arome, t.lat, t.lon), icon: imRechteck(HZ.config.gebiete.iconD2, t.lat, t.lon) };
     gewaehlt = t;
     $('#ort').value = t.name;
     try { localStorage.setItem('hz:ort', JSON.stringify(t)); } catch (e) { /* egal */ }
@@ -133,14 +136,16 @@
 
   async function los() {
     if (!gewaehlt) return;
+    const g = gewaehlt.gebiet;
+    // Hinweis sofort aus den gespeicherten Gebietsgrenzen, noch vor dem Laden (nicht im Testmodus)
+    $('#ort-hinweis').hidden = testModus() || g.arome || g.icon;
     status('Wetterdaten werden geladen …');
-    $('#ort-hinweis').hidden = true;
     try {
       const testDatum = testModus() ? $('#testdatum').value || null : null;
-      letzteDaten = await HZ.api.holePrognose(gewaehlt.lat, gewaehlt.lon, testDatum);
-      // Hinweis, wenn weder AROME noch ICON-D2 für den Ort Werte liefern (nur Echtzeit; im Testmodus fehlt AROME immer)
+      letzteDaten = await HZ.api.holePrognose(gewaehlt.lat, gewaehlt.lon, testDatum, { arome: g.arome });
+      // Rückfall: liefern trotz Gebiet weder AROME noch ICON-D2 Werte, Hinweis ebenfalls zeigen (nur Echtzeit)
       const hatWerte = (m) => !!(m && m.t && m.t.some((v) => v != null));
-      $('#ort-hinweis').hidden = !!testDatum || hatWerte(letzteDaten.arome) || hatWerte(letzteDaten.icon);
+      if (!testDatum && !hatWerte(letzteDaten.arome) && !hatWerte(letzteDaten.icon)) $('#ort-hinweis').hidden = false;
       if (testDatum) {
         status(`Testmodus: archivierte Vorhersage ab ${new Date(testDatum).toLocaleDateString('de-AT')}. ${letzteDaten.fehler.join(' · ')}`, 'test');
       } else {
