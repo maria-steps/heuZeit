@@ -122,7 +122,7 @@ HZ.api = (() => {
   }
   // Niederschlag an allen Punkten (je Modell) + 700-hPa-Wind am Ort.
   // Ergebnis: max je Stunde (30 km) und Regenwahrscheinlichkeit stromaufwärts (Kegel um die Herkunftsrichtung)
-  async function holeUmkreis(lat, lon, testDatum) {
+  async function holeUmkreis(lat, lon, testDatum, mitArome = true) {
     const pts = umkreisPunkte(lat, lon);
     const la = pts.map((p) => p[0].toFixed(3)).join(','), lo = pts.map((p) => p[1].toFixed(3)).join(',');
     const vars = 'precipitation';
@@ -140,7 +140,7 @@ HZ.api = (() => {
       .replace(/hourly=[^&]*/, 'hourly=wind_speed_700hPa,wind_direction_700hPa').replace(/models=[^&]*/, 'models=icon_d2,ecmwf_ifs025');
     const [om, arome, wj] = await Promise.allSettled([
       holeJson(u),
-      testDatum ? Promise.reject(new Error('Testmodus'))
+      testDatum || !mitArome ? Promise.reject(new Error(testDatum ? 'Testmodus' : 'außerhalb AROME'))
         : holeJson(`${C.api.geosphere}/${C.api.aromeDataset}?${pts.map((p) => `lat_lon=${p[0].toFixed(4)},${p[1].toFixed(4)}`).join('&')}&parameters=tp&output_format=geojson`),
       holeJson(wu),
     ]);
@@ -217,7 +217,7 @@ HZ.api = (() => {
 
   // ---------- alles zusammen ----------
   // testDatum (JJJJ-MM-TT): statt aktueller Prognose archivierte Vorhersagen ab diesem Tag
-  async function holePrognose(lat, lon, testDatum = null) {
+  async function holePrognose(lat, lon, testDatum = null, gebiet = { arome: true }) {
     const key = `hz5:${lat.toFixed(3)},${lon.toFixed(3)},${testDatum || 'live'}`;
     try {
       const c = JSON.parse(sessionStorage.getItem(key) || 'null');
@@ -226,13 +226,16 @@ HZ.api = (() => {
 
     const leer = Promise.reject(new Error('im Testmodus nicht verfügbar'));
     leer.catch(() => {});
+    const ausserhalb = Promise.reject(new Error('Ort außerhalb des AROME-Gebiets'));
+    ausserhalb.catch(() => {});
+    const ohneGeo = testDatum ? leer : !gebiet.arome ? ausserhalb : null;
     const start = testDatum ? Date.parse(testDatum) : vollStunde(Date.now());
     const [om, arome, claef, inca, umkreis] = await Promise.allSettled([
       holeOpenMeteo(lat, lon, testDatum),
-      testDatum ? leer : holeGeosphere(C.api.aromeDataset, ['2t', '2r', 'tp', 'sf', 'sund', 'tcc', 'cape', '10fg'], lat, lon),
-      testDatum ? leer : holeGeosphere(C.api.claefDataset, ['2t_p10', '2t_p50', '2t_p90', 'tp_p10', 'tp_p50', 'tp_p90', 'sf_p50', 'sund_p50', 'cape_p50', 'cape_p90', '10fg_p90'], lat, lon),
+      ohneGeo || holeGeosphere(C.api.aromeDataset, ['2t', '2r', 'tp', 'sf', 'sund', 'tcc', 'cape', '10fg'], lat, lon),
+      ohneGeo || holeGeosphere(C.api.claefDataset, ['2t_p10', '2t_p50', '2t_p90', 'tp_p10', 'tp_p50', 'tp_p90', 'sf_p50', 'sund_p50', 'cape_p50', 'cape_p90', '10fg_p90'], lat, lon),
       holeIncaVorregen(lat, lon, start),
-      holeUmkreis(lat, lon, testDatum),
+      holeUmkreis(lat, lon, testDatum, gebiet.arome),
     ]);
     if (om.status !== 'fulfilled') throw new Error('Open-Meteo nicht erreichbar: ' + om.reason.message);
 
@@ -298,14 +301,14 @@ HZ.api = (() => {
         cape: r('cape'),
         boeen: r('10fg').map((v) => (v == null ? null : v * 3.6)), // m/s -> km/h
       };
-    } else daten.fehler.push('AROME (GeoSphere) nicht verfügbar: ' + arome.reason.message);
+    } else if (gebiet.arome) daten.fehler.push('AROME (GeoSphere) nicht verfügbar: ' + arome.reason.message);
 
     if (claef.status === 'fulfilled') {
       const c = claef.value;
       daten.claef = { referenz: c.referenz };
       for (const k of ['2t_p10', '2t_p50', '2t_p90', 'sund_p50', 'cape_p50', 'cape_p90', '10fg_p90']) daten.claef[k] = aufRaster(zeiten, c.zeiten, c[k]);
       for (const k of ['tp_p10', 'tp_p50', 'tp_p90', 'sf_p50']) daten.claef[k] = aufRaster(zeiten, c.zeiten, stundenwerte(c[k]));
-    } else if (!testDatum) daten.fehler.push('C-LAEF (GeoSphere) nicht verfügbar: ' + claef.reason.message);
+    } else if (!testDatum && gebiet.arome) daten.fehler.push('C-LAEF (GeoSphere) nicht verfügbar: ' + claef.reason.message);
 
     if (umkreis.status === 'fulfilled') {
       daten.umkreis = zeiten.map((t) => umkreis.value.max.get(t) ?? null);

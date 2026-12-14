@@ -68,6 +68,14 @@ HZ.config = {
     Salzburg: 6, 'Kärnten': 7, Tirol: 8, Vorarlberg: 9,
   },
 
+  // Rechengebiete der feinen Modelle (WGS84, Rechteck). Liegt der Ort in keinem davon,
+  // erscheint sofort „Außerhalb des Vorhersagegebietes“; außerhalb AROME werden AROME/C-LAEF nicht abgefragt.
+  // AROME/C-LAEF: GeoSphere-Datensatz nwp-v2-1h-1km. ICON-D2: reguläres 0,02°-Gitter des DWD.
+  gebiete: {
+    arome: { latMin: 43.0, latMax: 51.5, lonMin: 5.03, lonMax: 22.57 },
+    iconD2: { latMin: 43.18, latMax: 58.08, lonMin: -3.94, lonMax: 20.34 },
+  },
+
   api: {
     openMeteo: 'https://api.open-meteo.com/v1/forecast',
     openMeteoArchiv: 'https://historical-forecast-api.open-meteo.com/v1/forecast',

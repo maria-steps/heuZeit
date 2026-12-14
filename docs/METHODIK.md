@@ -196,4 +196,11 @@ Die 5 nächstgelegenen TAWES-Stationen (mindestens eine offizielle) zum Ort, wä
 
 ## 8. Hinweis „Außerhalb des Vorhersagegebietes“
 
-Im Echtzeitmodus erscheint unter dem Ortsfeld „⚠ Außerhalb des Vorhersagegebietes“, wenn für den gewählten Ort **weder AROME noch ICON-D2** eine einzige Temperatur liefern (Erkennung an den Daten, nicht an festen Gebietsgrenzen). Die Prognose stützt sich dann nur auf ECMWF. Im Testmodus wird der Hinweis nicht gezeigt, weil AROME dort grundsätzlich fehlt.
+Im Echtzeitmodus erscheint unter dem Ortsfeld „⚠ Außerhalb des Vorhersagegebietes“, wenn der gewählte Ort **weder im AROME- noch im ICON-D2-Gebiet** liegt. Geprüft wird **vor** dem Laden der Daten anhand fester Gebietsgrenzen (`gebiete` in `js/config.js`, WGS84-Rechtecke), und zwar nur einmal je Ort: das Ergebnis wird mit dem Ort gespeichert.
+
+| Modell | Breite | Länge | Quelle |
+|---|---|---|---|
+| AROME (und C-LAEF) | 43,0–51,5 °N | 5,03–22,57 °E | GeoSphere-Datensatz `nwp-v2-1h-1km` |
+| ICON-D2 | 43,18–58,08 °N | −3,94–20,34 °E | reguläres 0,02°-Gitter des DWD |
+
+Liegt der Ort außerhalb des AROME-Gebiets, werden AROME und C-LAEF gar nicht erst abgefragt. Die Prognose stützt sich dann auf ICON-D2 bzw. nur auf ECMWF. Als Rückfall erscheint der Hinweis auch, wenn trotz passender Grenzen weder AROME noch ICON-D2 eine einzige Temperatur liefern (z. B. in einer Ecke des gedrehten ICON-D2-Gitters). Im Testmodus wird der Hinweis nicht gezeigt, weil AROME dort grundsätzlich fehlt.
