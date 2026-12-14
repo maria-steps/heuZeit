@@ -74,7 +74,7 @@ C-LAEF liefert keine eigene Hagelgröße; Gewitter und Hagel sind daher Signale 
 
 ---
 
-## 4. heuZeit-Fenster (grün schraffiert im Meteogramm)
+## 4. heuZeit-Fenster (grün schraffiert im Meteogramm, zu kühl: gelb)
 
 ### 4.1 Trockene Stunde
 
@@ -93,6 +93,7 @@ Zwei Arten der Eingabe:
 - **Stunden**: freie Stundenzahl ab dem gewählten Beginn (beliebig, 00:00, 09:00, 12:00 oder 18:00; bei „beliebig“ zu jeder vollen Stunde).
 
 Jedes Fenster muss über die **ganze Dauer durchgehend trocken** sein.
+- **Temperatur:** An **jedem Kalendertag**, den das Fenster berührt (bei Heutagen Tag 1 bis Tag n), muss die **Tageshöchsttemperatur des Hauptmodells** (größter Stundenwert von AROME, sonst ICON-D2/ECMWF, über alle verfügbaren Stunden des Tages) mindestens **15 °C** erreichen (`heufensterTmaxMin`). Trockene Fenster, die das nicht schaffen, sind **gelb schraffiert** (nur wo sie keinen grünen Bereich überlappen). Gibt es nur solche, lautet der Text „Es gibt trockene Phasen, aber aktuell kein geeignetes Heufenster (unter 15 °C)“, die Liste zeigt die Fenster mit der Höchsttemperatur des kühlsten Tages.
 - Schraffur: Bei **Heutagen** wird jedes passende Fenster auf die ganze umgebende **Trockenphase** erweitert (auch trockene Stunden vor dem Mähen und nach dem Einfahren); bei **Stunden** genau die Fenster. Überlappende Bereiche werden zusammengefasst. Die Liste nennt bei Heutagen die einzelnen Fenster Mähen → Einfahren, bei „beliebig“ die Trockenphasen.
 - Hinweis in der Oberfläche: ab dem Mähzeitpunkt muss es trocken sein; ist ein späterer Mähzeitpunkt machbar, den späteren wählen.
 - Luftfeuchte, Sonne, Tau und Wind fließen hier **noch nicht** ein (dafür ist der Tab „Trocknung“ da).

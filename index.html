@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>heuZeit</title>
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <meta name="description" content="heuZeit – Wetterprognose für die Heuernte in Österreich">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="stylesheet" href="css/style.css">
@@ -105,6 +107,7 @@
               <li><i class="lg lg-wolke"></i>Wolken (hoch / mittel / tief)</li>
               <li><i class="lg lg-sonne"></i>Sonnenschein</li>
               <li><i class="lg lg-fenster"></i>mögliches Heuernte-Fenster</li>
+              <li><i class="lg lg-kuehl"></i>trocken, aber unter 15 °C</li>
             </ul>
             <ul class="legende">
               <li><i class="lg" style="background:#8ce99a"></i>kaum Risiko</li>
@@ -261,7 +264,7 @@
     <section id="tab-info" class="tabpanel" role="tabpanel" hidden>
       <div class="card prose">
         <h2>Was zeigt heuZeit?</h2>
-        <p>heuZeit sucht in der Wettervorhersage für deinen Standort nach Zeiträumen, die lang genug trocken sind, um Heu zu machen. Du gibst an, wie viele Heutage du brauchst (oder wie viele Stunden es trocken bleiben muss). Passende Zeiträume werden im Meteogramm <strong>grün schraffiert</strong> markiert und darüber aufgelistet.</p>
+        <p>heuZeit sucht in der Wettervorhersage für deinen Standort nach Zeiträumen, die lang genug trocken sind, um Heu zu machen. Du gibst an, wie viele Heutage du brauchst (oder wie viele Stunden es trocken bleiben muss). Passende Zeiträume (trocken und warm genug) werden im Meteogramm <strong>grün schraffiert</strong> markiert und darüber aufgelistet. Trockene, aber zu kühle Zeiträume sind <strong>gelb schraffiert</strong>.</p>
         <p>Außerdem: Tab „Trocknung“ (wann das Heu nach dem Mähen trocken genug ist), „Aktuelles Wetter“ (Stationsmesswerte, Radar, INCA, Blitze, Satellit) und „Prognosekarten“ (Regen pro Stunde und Regensumme auf der Karte).</p>
 
         <h2>Verwendete Wettermodelle</h2>
@@ -288,16 +291,17 @@
           <li><strong>Niederschlag (Balken unten):</strong> dunkelblau ist Regen, lila ist Schnee (als Wassermenge in mm) pro Stunde laut Hauptmodell. Hellblau zeigt die Spannbreite aller Modelle (vom kleinsten bis zum größten Wert). Bei überwiegend Schnee ist die Spannbreite hell-lila. Hellblau ohne dunkelblau heißt: das Hauptmodell rechnet trocken, aber mindestens ein anderes Modell zeigt Regen.</li>
           <li><strong>Risikozeilen:</strong> Regen je Modell gelb ab 0,1 mm/h, orange ab 0,5 mm/h, rot ab 2 mm/h. C-LAEF: gelb, sobald einige Ensemble-Läufe Regen bringen (p90), orange/rot je nach Menge. „30 km“: stärkster Regen an 21 Punkten bis 30 km rund um den Ort (AROME, ICON-D2, ECMWF), zeigt Schauer und Gewitter in der Nähe. „Zugbahn“: Anteil der Punkte (bis 30 km) und Modelle mit Regen ab 0,1 mm/h, aber nur in Windrichtung stromaufwärts, also im Kegel ±60° um die Richtung, aus der der Wind in 700 hPa (ca. 3 km Höhe, steuert Schauer und Wolken) kommt; gelb ab 10 %, orange ab 30 %, rot ab 60 %. Bei schwachem Höhenwind (unter 10 km/h) zählt der ganze Umkreis. Gewitter und Hagel aus C-LAEF: CAPE (Labilität) zusammen mit kräftigem Schauersignal; Hagel ist nur eine grobe Abschätzung, weil C-LAEF keine eigene Hagelgröße liefert. C-LAEF reicht ca. 2,5 Tage, im Testmodus fehlt es.</li>
           <li><strong>Grün schraffiert:</strong> mögliches Heuernte-Fenster.</li>
+          <li><strong>Gelb schraffiert:</strong> trocken, aber an mindestens einem Tag unter 15 °C Höchsttemperatur, also kein geeignetes Heufenster.</li>
         </ul>
         <p>Die Farberklärung öffnet der Knopf „Legende“ unter dem Meteogramm. Darunter steht, von wann der jeweils neueste Lauf von AROME, C-LAEF, ICON-D2 und ECMWF ist.</p>
 
         <h2>Wann gilt eine Stunde als trocken?</h2>
-        <p>Eine Stunde zählt als trocken, wenn <strong>AROME und ICON-D2</strong> beide weniger als <strong>0,1 mm</strong> Niederschlag rechnen <em>und</em> weder ECMWF noch der C-LAEF-Median mehr als <strong>0,5 mm</strong> zeigen. Die zwei feinen Modelle zählen gleich, weil sie Schauer oft punktgenau, aber ein paar Kilometer oder eine Stunde daneben setzen. Nach dem Ende von AROME und ICON-D2 (ca. 2 Tage) entscheidet ECMWF. Ein Heuernte-Fenster muss über die ganze gewählte Dauer durchgehend trocken sein, Nächte inklusive:</p>
+        <p>Eine Stunde zählt als trocken, wenn <strong>AROME und ICON-D2</strong> beide weniger als <strong>0,1 mm</strong> Niederschlag rechnen <em>und</em> weder ECMWF noch der C-LAEF-Median mehr als <strong>0,5 mm</strong> zeigen. Die zwei feinen Modelle zählen gleich, weil sie Schauer oft punktgenau, aber ein paar Kilometer oder eine Stunde daneben setzen. Nach dem Ende von AROME und ICON-D2 (ca. 2 Tage) entscheidet ECMWF. Ein Heuernte-Fenster muss über die ganze gewählte Dauer durchgehend trocken sein, Nächte inklusive. Außerdem muss an <strong>jedem Tag</strong> des Fensters die Tageshöchsttemperatur des Hauptmodells mindestens <strong>15 °C</strong> erreichen, sonst trocknet das Heu kaum:</p>
         <ul>
           <li><strong>Heutage:</strong> Mähen am Tag 1 zur gewählten Uhrzeit (ab da muss es trocken sein), Einfahren fertig am letzten Tag bis zur gewählten Uhrzeit (beides stündlich von 06:00 bis 22:00 wählbar, Standard 09:00 und 20:00). Beim Einfahren am besten mindestens 2 Stunden Puffer einrechnen. Beispiel: 3 Heutage ab 09:00 = Mähen am Montag um 9 Uhr bis Mittwoch 20 Uhr, also 59 Stunden trocken (nicht 72). 1 Heutag = Mähen und Einfahren am selben Tag. An den Tagen der Zeitumstellung zählt die Uhrzeit, nicht die Stundenzahl.</li>
           <li><strong>Stunden:</strong> freie Stundenzahl ab der gewählten Uhrzeit (bei „beliebig“ ab jeder vollen Stunde).</li>
         </ul>
-        <p>Im Meteogramm ist die ganze trockene Phase grün schraffiert, in der mindestens ein passendes Fenster liegt, also auch trockene Stunden vor dem Mähen und nach dem Einfahren. Mehrere passende Mähtage ergeben einen längeren grünen Bereich. Die Liste über dem Meteogramm nennt die einzelnen Fenster vom Mähen bis zum Einfahren.</p>
+        <p>Im Meteogramm ist die ganze trockene Phase grün schraffiert, in der mindestens ein passendes Fenster liegt, also auch trockene Stunden vor dem Mähen und nach dem Einfahren. Mehrere passende Mähtage ergeben einen längeren grünen Bereich. Die Liste über dem Meteogramm nennt die einzelnen Fenster vom Mähen bis zum Einfahren. Gibt es nur trockene Fenster, die zu kühl sind, steht dort „Es gibt trockene Phasen, aber aktuell kein geeignetes Heufenster“, und die Phasen sind gelb schraffiert, mit der Höchsttemperatur des kühlsten Tages.</p>
         <p>
         <p>Die Bewertung ist ein Hilfsmittel und ersetzt nicht den eigenen Blick auf Himmel, Wiese und Wetterbericht. Gewitter, Hagel und Regen in der Umgebung zeigen die Risikozeilen unter dem Meteogramm. Luftfeuchte, Tau, Wind und Verdunstung rechnet der Tab „Trocknung“ mit ein.</p>
 

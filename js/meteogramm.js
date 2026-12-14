@@ -15,7 +15,7 @@ HZ.meteogramm = (() => {
   const FARBE = {
     nacht: '#e8ecf3', tag: '#fff9db', sonne: '#ffd43b',
     wolke: '#5f6670', temp: '#d6336c', tBand: '#f6c4d4',
-    rr: '#1c7ed6', rrBand: '#a5d8ff', schnee: '#9c36b5', schneeBand: '#e5dbff', rf: '#0ca678', tempNacht: '#f1f3f7', fenster: '#2f9e44', gitter: '#dee2e6', text: '#495057',
+    rr: '#1c7ed6', rrBand: '#a5d8ff', schnee: '#9c36b5', schneeBand: '#e5dbff', rf: '#0ca678', tempNacht: '#f1f3f7', fenster: '#2f9e44', kuehl: '#f08c00', gitter: '#dee2e6', text: '#495057',
   };
 
   function el(name, attrs = {}, eltern) {
@@ -93,7 +93,7 @@ HZ.meteogramm = (() => {
     ];
   }
 
-  function zeichne(container, daten, r, bereiche, tooltipEl) {
+  function zeichne(container, daten, r, bereiche, tooltipEl, gelb = []) {
     const n = daten.zeiten.length;
     const B = L + n * PX + R;
     const x = (i) => L + (i + 0.5) * PX;
@@ -107,6 +107,9 @@ HZ.meteogramm = (() => {
     const pat = el('pattern', { id: 'schraffur', width: 8, height: 8, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
     el('rect', { width: 8, height: 8, fill: FARBE.fenster, 'fill-opacity': 0.08 }, pat);
     el('line', { x1: 0, y1: 0, x2: 0, y2: 8, stroke: FARBE.fenster, 'stroke-width': 3, 'stroke-opacity': 0.4 }, pat);
+    const patG = el('pattern', { id: 'schraffur-gelb', width: 8, height: 8, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
+    el('rect', { width: 8, height: 8, fill: FARBE.kuehl, 'fill-opacity': 0.08 }, patG);
+    el('line', { x1: 0, y1: 0, x2: 0, y2: 8, stroke: FARBE.kuehl, 'stroke-width': 3, 'stroke-opacity': 0.45 }, patG);
 
     // --- Hintergrund: Sonne / Tag / Nacht hinter Wolken und Niederschlag, Temperatur nur leicht Tag/Nacht
     const hg = el('g', {}, svg);
@@ -192,13 +195,17 @@ HZ.meteogramm = (() => {
       }
     }
 
-    // --- Heuernte-Fenster (über alle Bereiche)
-    for (const b of bereiche) {
-      el('rect', {
-        x: spalte(b.i0), width: (b.i1 - b.i0) * PX, y: Y.temp, height: Y.rr + Y.rrH - Y.temp,
-        fill: 'url(#schraffur)', stroke: FARBE.fenster, 'stroke-width': 1.5, rx: 2,
-      }, svg);
-    }
+    // --- Heuernte-Fenster (grün) und trockene, aber zu kühle Phasen (gelb)
+    const schraffiere = (liste, muster, farbe) => {
+      for (const b of liste) {
+        el('rect', {
+          x: spalte(b.i0), width: (b.i1 - b.i0) * PX, y: Y.temp, height: Y.rr + Y.rrH - Y.temp,
+          fill: `url(#${muster})`, stroke: farbe, 'stroke-width': 1.5, rx: 2,
+        }, svg);
+      }
+    };
+    schraffiere(gelb, 'schraffur-gelb', FARBE.kuehl);
+    schraffiere(bereiche, 'schraffur', FARBE.fenster);
 
     // --- Risikozeilen (Regen je Modell, Umkreis, Gewitter/Hagel aus C-LAEF)
     const zeilen = risikoZeilen(daten);
