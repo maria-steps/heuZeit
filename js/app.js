@@ -134,9 +134,13 @@
   async function los() {
     if (!gewaehlt) return;
     status('Wetterdaten werden geladen …');
+    $('#ort-hinweis').hidden = true;
     try {
       const testDatum = testModus() ? $('#testdatum').value || null : null;
       letzteDaten = await HZ.api.holePrognose(gewaehlt.lat, gewaehlt.lon, testDatum);
+      // Hinweis, wenn weder AROME noch ICON-D2 für den Ort Werte liefern (nur Echtzeit; im Testmodus fehlt AROME immer)
+      const hatWerte = (m) => !!(m && m.t && m.t.some((v) => v != null));
+      $('#ort-hinweis').hidden = !!testDatum || hatWerte(letzteDaten.arome) || hatWerte(letzteDaten.icon);
       if (testDatum) {
         status(`Testmodus: archivierte Vorhersage ab ${new Date(testDatum).toLocaleDateString('de-AT')}. ${letzteDaten.fehler.join(' · ')}`, 'test');
       } else {

@@ -193,3 +193,7 @@ Letzte 6 Stunden INCA-Analyse. Ein Gitterpunkt gilt als **Schnee**, wenn `T2M �
 ### 7.4 Stationen
 
 Die 5 nächstgelegenen TAWES-Stationen (mindestens eine offizielle) zum Ort, wählbar; Temperatur und Feuchte als 10-min-Werte, Niederschlag (`RR`) und Sonnenschein (`SO`) als Stundensummen. Die laufende Stunde zeigt die Summe der bisherigen 10-min-Werte (gestrichelt). Zeitstempel = Ende des Intervalls.
+
+## 8. Hinweis „Außerhalb des Vorhersagegebietes“
+
+Im Echtzeitmodus erscheint unter dem Ortsfeld „⚠ Außerhalb des Vorhersagegebietes“, wenn für den gewählten Ort **weder AROME noch ICON-D2** eine einzige Temperatur liefern (Erkennung an den Daten, nicht an festen Gebietsgrenzen). Die Prognose stützt sich dann nur auf ECMWF. Im Testmodus wird der Hinweis nicht gezeigt, weil AROME dort grundsätzlich fehlt.

@@ -205,3 +205,4 @@ button { font: inherit; cursor: pointer; }
 /* Regenschirm im Blick in die Zukunft: blau (wie Regen im Meteogramm) */
 .at-schirm { color: #1c7ed6; vertical-align: -3px; }
 .legende-titel { margin: 10px 0 4px; font-weight: 700; font-size: .85rem; }
+.ort-hinweis { margin: 6px 0 0; color: #d9480f; font-weight: 700; font-size: .9rem; }
