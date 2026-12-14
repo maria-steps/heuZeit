@@ -10,8 +10,8 @@ HZ.meteogramm = (() => {
     wolken: 206, wolkenH: 60,
     rr: 270, rrH: 100,
     risiko: 376, risikoZeile: 20,
-    risikoAbstand: 8, // Lücke zwischen den Gruppen der Risikozeilen
-    achse: 556, gesamt: 574,
+    risikoTitel: 14, // Platz für die Überschrift über jedem Block der Risikozeilen
+    achse: 582, gesamt: 600,
   };
   const FARBE = {
     nacht: '#e8ecf3', tag: '#fff9db', sonne: '#ffd43b',
@@ -68,7 +68,8 @@ HZ.meteogramm = (() => {
     });
     return s;
   }
-  // Gruppen (durch eine kleine Lücke getrennt): 0 = Regen ICON-D2/AROME/ECMWF am Ort, 1 = C-LAEF-Ensemble (Regen, Gewitter, Hagel) am Ort, 2 = Umkreis
+  // Blöcke mit Überschrift (RISIKO_TITEL): 0 = Regen am Ort, 1 = Regen im Umkreis, 2 = Gewitter/Hagel am Ort (C-LAEF)
+  const RISIKO_TITEL = ['Regen am Ort', 'Regen im Umkreis', 'Gewitter und Hagel am Ort (C-LAEF)'];
   function risikoZeilen(d) {
     const c = d.claef;
     const rr = (m) => d.zeiten.map((_, i) => stufeRR(m && m.rr ? m.rr[i] : null));
@@ -77,21 +78,21 @@ HZ.meteogramm = (() => {
       { gruppe: 0, name: 'AROME', s: rr(d.arome) },
       { gruppe: 0, name: 'ECMWF', s: rr(d.ecmwf) },
       {
-        gruppe: 1, name: 'C-LAEF', s: d.zeiten.map((_, i) => {
+        gruppe: 0, name: 'C-LAEF', s: d.zeiten.map((_, i) => {
           if (!c || !c.tp_p90 || c.tp_p90[i] == null) return null;
           const p50 = c.tp_p50[i] || 0, p90 = c.tp_p90[i] || 0;
           return Math.max(stufeRR(p50), stufeRR(p90) - 1, p90 >= RK.rrStufen[0] ? 1 : 0);
         }),
       },
-      { gruppe: 1, name: 'Gewitter', s: d.zeiten.map((_, i) => stufeKonv(c, i, RK.gewitter)) },
-      { gruppe: 1, name: 'Hagel', s: d.zeiten.map((_, i) => stufeKonv(c, i, RK.hagel)) },
-      { gruppe: 2, name: 'Umkreis', s: d.zeiten.map((_, i) => stufeRR(d.umkreis ? d.umkreis[i] : null)) },
+      { gruppe: 1, name: 'bis 30 km', s: d.zeiten.map((_, i) => stufeRR(d.umkreis ? d.umkreis[i] : null)) },
       {
-        gruppe: 2, name: 'Zugbahn', s: d.zeiten.map((_, i) => {
+        gruppe: 1, name: 'Zugbahn', s: d.zeiten.map((_, i) => {
           const z = d.stromauf && d.stromauf[i];
           return z ? RK.wahrscheinlichkeitStufen.filter((g) => z.p >= g).length : null;
         }),
       },
+      { gruppe: 2, name: 'Gewitter', s: d.zeiten.map((_, i) => stufeKonv(c, i, RK.gewitter)) },
+      { gruppe: 2, name: 'Hagel', s: d.zeiten.map((_, i) => stufeKonv(c, i, RK.hagel)) },
     ];
   }
 
@@ -212,12 +213,11 @@ HZ.meteogramm = (() => {
     // --- Risikozeilen (Regen je Modell, Umkreis, Gewitter/Hagel aus C-LAEF)
     const zeilen = risikoZeilen(daten);
     const ZH = Y.risikoZeile;
-    const zeileY = (k) => Y.risiko + k * ZH + zeilen[k].gruppe * Y.risikoAbstand;
+    const zeileY = (k) => Y.risiko + 6 + k * ZH + (zeilen[k].gruppe + 1) * Y.risikoTitel;
     const risikoEnde = zeileY(zeilen.length - 1) + ZH;
     // Blöcke je Gruppe: [erste Zeile, Anzahl]
     const bloecke = [];
     zeilen.forEach((z, k) => { if (!k || z.gruppe !== zeilen[k - 1].gruppe) bloecke.push([k, 0]); bloecke[bloecke.length - 1][1]++; });
-    const kU = zeilen.findIndex((z) => z.gruppe === 2);
     zeilen.forEach((z, k) => {
       const y0 = zeileY(k);
       for (let i = 0; i < n; i++) {
@@ -229,7 +229,12 @@ HZ.meteogramm = (() => {
       text(svg, L - 4, y0 + ZH / 2 + 3, z.name, { 'text-anchor': 'end', 'font-size': 8.5 });
       if (z.s.every((v) => v == null)) text(svg, L + 6, y0 + ZH / 2 + 3, 'keine Daten', { 'font-size': 9, fill: '#868e96' });
     });
-    text(svg, B - R + 4, Y.risiko + 12, 'Risiko', { 'font-size': 9 });
+    for (const [k0] of bloecke) {
+      const yT = zeileY(k0) - 4;
+      const t = text(svg, L, yT, RISIKO_TITEL[zeilen[k0].gruppe], { 'font-size': 9.5, 'font-weight': 700, fill: FARBE.text });
+      // heller Hintergrund, damit die Tageslinien die Überschrift nicht durchkreuzen
+      try { const bb = t.getBBox(); el('rect', { x: bb.x - 2, y: bb.y - 1, width: bb.width + 4, height: bb.height + 2, fill: '#fff' }, svg); svg.appendChild(t); } catch (e) { /* ohne Layout */ }
+    }
     for (let i = 0; i < n; i++) {
       const h = teile(daten.zeiten[i]).stunde;
       if (h % 6 === 0 && h !== 0) {
