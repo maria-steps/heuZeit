@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <meta name="description" content="heuZeit – Wetterprognose für die Heuernte in Österreich">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="css/style.css?v=202612142240">
+  <link rel="stylesheet" href="css/style.css?v=202612142252">
 </head>
 <body>
   <header class="topbar">
@@ -35,6 +35,7 @@
             <button type="button" id="btn-gps" class="secondary" title="Meinen Standort verwenden">📍</button>
           </div>
           <ul id="ort-treffer" class="treffer" hidden></ul>
+          <p id="ort-hinweis" class="ort-hinweis" hidden>⚠ Außerhalb des Vorhersagegebietes</p>
         </div>
 
         <div class="field">
@@ -295,6 +296,7 @@
           <li><strong>Temperatur (rote Linie):</strong> Temperatur in 2 m Höhe laut AROME. Wo AROME fehlt, wird die Linie gestrichelt mit einem Ersatzmodell weitergeführt: ICON-D2, falls vorhanden, sonst ECMWF. Nach dem Ende von AROME (ca. 2,5 Tage) ist das meist ECMWF, weil ICON-D2 schon früher endet. Der hellrote Bereich zeigt, wie weit die Modelle auseinanderliegen (kleinster bis größter Wert aus AROME, ICON-D2, ECMWF und C-LAEF 10 % bis 90 %). Ein breites Band heißt: die Prognose ist unsicher.</li>
           <li><strong>Niederschlag (Balken unten):</strong> dunkelblau ist Regen, lila ist Schnee (als Wassermenge in mm) pro Stunde laut Hauptmodell. Hellblau zeigt die Spannbreite aller Modelle (vom kleinsten bis zum größten Wert). Bei überwiegend Schnee ist die Spannbreite hell-lila. Hellblau ohne dunkelblau heißt: das Hauptmodell rechnet trocken, aber mindestens ein anderes Modell zeigt Regen.</li>
           <li><strong>Risikozeilen:</strong> Regen je Modell gelb ab 0,1 mm/h, orange ab 0,5 mm/h, rot ab 2 mm/h. C-LAEF: gelb, sobald einige Ensemble-Läufe Regen bringen (p90), orange/rot je nach Menge. Die Zeilen stehen in drei Blöcken mit Überschrift: „Regenrisiko am Ort“ (ICON-D2, AROME, ECMWF, C-LAEF; Punktprognose für den Ort), „Regenrisiko im Umkreis“ und „Gewitter- und Hagelrisiko am Ort (C-LAEF)“. Im Umkreis-Block zeigt „bis 30 km“ den stärksten Regen an 21 Punkten bis 30 km rund um den Ort (AROME, ICON-D2, ECMWF), also Schauer und Gewitter in der Nähe. „Zugbahn“: Regen im Gebiet, aus dem der Höhenwind weht. Ob er den Ort erreicht, ist offen, denn Schauer können vorher zerfallen. Berechnet als Anteil der Punkte (bis 30 km) und Modelle mit Regen ab 0,1 mm/h, aber nur in Windrichtung stromaufwärts, also im Kegel ±60° um die Richtung, aus der der Wind in 700 hPa (ca. 3 km Höhe, steuert Schauer und Wolken) kommt; gelb ab 10 %, orange ab 30 %, rot ab 60 %. Bei schwachem Höhenwind (unter 10 km/h) zählt der ganze Umkreis. Gewitter und Hagel aus C-LAEF: CAPE (Labilität) zusammen mit kräftigem Schauersignal; Hagel ist nur eine grobe Abschätzung, weil C-LAEF keine eigene Hagelgröße liefert. C-LAEF reicht ca. 2,5 Tage, im Testmodus fehlt es.</li>
+          <li><strong>„Außerhalb des Vorhersagegebietes“</strong> erscheint unter dem Ortsfeld, wenn für den Ort weder AROME noch ICON-D2 Werte liefern. Die Prognose kommt dann nur aus ECMWF und ist gröber.</li>
           <li><strong>Grün schraffiert:</strong> mögliches Heuernte-Fenster.</li>
           <li><strong>Gelb schraffiert:</strong> trocken, aber an mindestens einem Tag unter 15 °C Höchsttemperatur, also kein geeignetes Heufenster.</li>
         </ul>
@@ -415,15 +417,15 @@
   <footer class="fuss">heuZeit · Daten: GeoSphere Austria, Open-Meteo.com, © OpenStreetMap-Mitwirkende · <a href="#impressum" data-info="impressum">Impressum</a> · <a href="#datenschutz" data-info="datenschutz">Datenschutz</a> · <a href="#haftung" data-info="haftung">Haftungsausschluss</a></footer>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="js/config.js?v=202612142240"></script>
-  <script src="js/zeit.js?v=202612142240"></script>
-  <script src="js/api.js?v=202612142240"></script>
-  <script src="js/heufenster.js?v=202612142240"></script>
-  <script src="js/trocknung.js?v=202612142240"></script>
-  <script src="js/ausblick.js?v=202612142240"></script>
-  <script src="js/meteogramm.js?v=202612142240"></script>
-  <script src="js/karten.js?v=202612142240"></script>
-  <script src="js/stationen.js?v=202612142240"></script>
-  <script src="js/app.js?v=202612142240"></script>
+  <script src="js/config.js?v=202612142252"></script>
+  <script src="js/zeit.js?v=202612142252"></script>
+  <script src="js/api.js?v=202612142252"></script>
+  <script src="js/heufenster.js?v=202612142252"></script>
+  <script src="js/trocknung.js?v=202612142252"></script>
+  <script src="js/ausblick.js?v=202612142252"></script>
+  <script src="js/meteogramm.js?v=202612142252"></script>
+  <script src="js/karten.js?v=202612142252"></script>
+  <script src="js/stationen.js?v=202612142252"></script>
+  <script src="js/app.js?v=202612142252"></script>
 </body>
 </html>
