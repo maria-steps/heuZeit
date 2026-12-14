@@ -203,4 +203,4 @@ button { font: inherit; cursor: pointer; }
 .uhrzeit-info .modell-info-text { left: 0; top: 100%; margin-top: 6px; }
 
 /* Regenschirm im Blick in die Zukunft: blau (wie Regen im Meteogramm) */
-.at-schirm { color: #1c7ed6; }
+.at-schirm { color: #1c7ed6; vertical-align: -3px; }
