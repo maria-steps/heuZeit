@@ -85,7 +85,7 @@ HZ.meteogramm = (() => {
       },
       { gruppe: 1, name: 'Gewitter', s: d.zeiten.map((_, i) => stufeKonv(c, i, RK.gewitter)) },
       { gruppe: 1, name: 'Hagel', s: d.zeiten.map((_, i) => stufeKonv(c, i, RK.hagel)) },
-      { gruppe: 2, name: '30 km', s: d.zeiten.map((_, i) => stufeRR(d.umkreis ? d.umkreis[i] : null)) },
+      { gruppe: 2, name: 'Umkreis', s: d.zeiten.map((_, i) => stufeRR(d.umkreis ? d.umkreis[i] : null)) },
       {
         gruppe: 2, name: 'Zugbahn', s: d.zeiten.map((_, i) => {
           const z = d.stromauf && d.stromauf[i];
@@ -230,7 +230,6 @@ HZ.meteogramm = (() => {
       if (z.s.every((v) => v == null)) text(svg, L + 6, y0 + ZH / 2 + 3, 'keine Daten', { 'font-size': 9, fill: '#868e96' });
     });
     text(svg, B - R + 4, Y.risiko + 12, 'Risiko', { 'font-size': 9 });
-    if (kU >= 0) text(svg, B - R + 4, zeileY(kU) + 12, 'Umkreis', { 'font-size': 9 });
     for (let i = 0; i < n; i++) {
       const h = teile(daten.zeiten[i]).stunde;
       if (h % 6 === 0 && h !== 0) {
@@ -269,16 +268,14 @@ HZ.meteogramm = (() => {
     const himmel = (g) => ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'][Math.round(g / 45) % 8];
     const c = daten.claef;
     const risikoText = (i) => {
-      const mm = (m) => (m && m.rr ? f1(m.rr[i]) : '–');
       const z = Object.fromEntries(zeilen.map((x) => [x.name, x.s[i]]));
       const st = (v) => (v == null ? 'k. A.' : STUFE[v]);
-      return `Regen ICON/AROME/ECMWF: ${mm(daten.icon)} / ${mm(daten.arome)} / ${mm(daten.ecmwf)} mm<br>`
-        + (c && c.tp_p90 && c.tp_p90[i] != null ? `C-LAEF Regen: ${f1(c.tp_p50[i])} (p50) bis ${f1(c.tp_p90[i])} mm (p90)<br>` : '')
-        + `Umkreis 30 km: ${daten.umkreis && daten.umkreis[i] != null ? 'bis ' + f1(daten.umkreis[i], ' mm') : 'k. A.'}<br>`
+      return (c && c.tp_p90 && c.tp_p90[i] != null ? `C-LAEF Regen: ${f1(c.tp_p50[i])} (p50) bis ${f1(c.tp_p90[i])} mm (p90)<br>` : '')
+        + `Umkreis (30 km): ${daten.umkreis && daten.umkreis[i] != null ? 'bis ' + f1(daten.umkreis[i], ' mm') : 'k. A.'}<br>`
         + (daten.stromauf && daten.stromauf[i] ? (() => {
           const w = daten.stromauf[i];
-          return `Stromaufwärts: ${Math.round(w.p * 100)} % Regen <span class="klein">(${w.ja} von ${w.alle} Punkten×Modellen; `
-            + (w.ganz ? `700-hPa-Wind schwach, ganzer Umkreis)` : `700-hPa-Wind aus ${himmel(w.dir)} ${w.dir}°, ${w.spd} km/h)`) + '</span><br>';
+          return `Zugbahn: ${Math.round(w.p * 100)} % Regen <span class="klein">(`
+            + (w.ganz ? `Höhenwind schwach, ganzer Umkreis)` : `Höhenwind aus ${himmel(w.dir)}, ${w.spd} km/h)`) + '</span><br>';
         })() : '')
         + `Gewitter: ${st(z.Gewitter)} · Hagel: ${st(z.Hagel)}`
         + (c && c.cape_p90 && c.cape_p90[i] != null ? ` <span class="klein">(CAPE ${Math.round(c.cape_p50[i] || 0)}–${Math.round(c.cape_p90[i] || 0)} J/kg)</span>` : '')
@@ -298,7 +295,7 @@ HZ.meteogramm = (() => {
         + `Sonne: ${r.sonne[i] == null ? '–' : Math.round(r.sonne[i] * 60) + ' min'}<br>`
         + `Wolken h/m/t: ${[r.hoch[i], r.mittel[i], r.tief[i]].map((v) => (v == null ? '–' : Math.round(v))).join(' / ')} %<br>`
         + risikoText(i)
-        + `<span class="klein">Hauptmodell: ${quelle} · ${r.trocken[i] ? 'trocken' : 'nicht trocken'}</span>`;
+        + `<span class="klein">Hauptmodell: ${quelle}</span>`;
       tooltipEl.hidden = false;
       const wrap = tooltipEl.parentElement.getBoundingClientRect();
       const tw = tooltipEl.offsetWidth;
