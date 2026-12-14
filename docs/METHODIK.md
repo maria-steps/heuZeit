@@ -61,7 +61,7 @@ Pro Stunde wird ein **Hauptmodell** gewählt: AROME, wenn es für diese Stunde D
 
 Jede Zeile hat je Stunde eine Stufe: 0 = grün (kaum Risiko), 1 = gelb, 2 = orange, 3 = rot, grau = keine Daten.
 
-Reihenfolge in drei Blöcken, jeder mit Überschrift (`RISIKO_TITEL` in `meteogramm.js`, Platz `risikoTitel`): **Regen am Ort** (ICON-D2, AROME, ECMWF, C-LAEF) · **Regen im Umkreis** (bis 30 km, Zugbahn) · **Gewitter und Hagel am Ort (C-LAEF)** (Gewitter, Hagel).
+Reihenfolge in drei Blöcken, jeder mit Überschrift (`RISIKO_TITEL` in `meteogramm.js`, Platz `risikoTitel`): **Regenrisiko am Ort** (ICON-D2, AROME, ECMWF, C-LAEF) · **Regenrisiko im Umkreis** (bis 30 km, Zugbahn) · **Gewitter- und Hagelrisiko am Ort (C-LAEF)** (Gewitter, Hagel).
 
 | Zeile | Berechnung |
 |---|---|

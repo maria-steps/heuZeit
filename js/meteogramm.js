@@ -69,7 +69,7 @@ HZ.meteogramm = (() => {
     return s;
   }
   // Blöcke mit Überschrift (RISIKO_TITEL): 0 = Regen am Ort, 1 = Regen im Umkreis, 2 = Gewitter/Hagel am Ort (C-LAEF)
-  const RISIKO_TITEL = ['Regen am Ort', 'Regen im Umkreis', 'Gewitter und Hagel am Ort (C-LAEF)'];
+  const RISIKO_TITEL = ['Regenrisiko am Ort', 'Regenrisiko im Umkreis', 'Gewitter- und Hagelrisiko am Ort (C-LAEF)'];
   function risikoZeilen(d) {
     const c = d.claef;
     const rr = (m) => d.zeiten.map((_, i) => stufeRR(m && m.rr ? m.rr[i] : null));
