@@ -10,8 +10,8 @@ HZ.meteogramm = (() => {
     wolken: 206, wolkenH: 60,
     rr: 270, rrH: 100,
     risiko: 376, risikoZeile: 20,
-    risikoAbstand: 8, // Lücke vor den Umkreis-Zeilen (30 km, Zugbahn)
-    achse: 548, gesamt: 566,
+    risikoAbstand: 8, // Lücke zwischen den Gruppen der Risikozeilen
+    achse: 556, gesamt: 574,
   };
   const FARBE = {
     nacht: '#e8ecf3', tag: '#fff9db', sonne: '#ffd43b',
@@ -68,26 +68,26 @@ HZ.meteogramm = (() => {
     });
     return s;
   }
+  // Gruppen (durch eine kleine Lücke getrennt): 0 = Regen je Modell am Ort, 1 = Gewitter/Hagel am Ort, 2 = Umkreis
   function risikoZeilen(d) {
     const c = d.claef;
     const rr = (m) => d.zeiten.map((_, i) => stufeRR(m && m.rr ? m.rr[i] : null));
     return [
-      { name: 'ICON-D2', s: rr(d.icon) },
-      { name: 'AROME', s: rr(d.arome) },
-      { name: 'ECMWF', s: rr(d.ecmwf) },
+      { gruppe: 0, name: 'ICON-D2', s: rr(d.icon) },
+      { gruppe: 0, name: 'AROME', s: rr(d.arome) },
       {
-        name: 'C-LAEF', s: d.zeiten.map((_, i) => {
+        gruppe: 0, name: 'C-LAEF', s: d.zeiten.map((_, i) => {
           if (!c || !c.tp_p90 || c.tp_p90[i] == null) return null;
           const p50 = c.tp_p50[i] || 0, p90 = c.tp_p90[i] || 0;
           return Math.max(stufeRR(p50), stufeRR(p90) - 1, p90 >= RK.rrStufen[0] ? 1 : 0);
         }),
       },
-      { name: 'Gewitter', s: d.zeiten.map((_, i) => stufeKonv(c, i, RK.gewitter)) },
-      { name: 'Hagel', s: d.zeiten.map((_, i) => stufeKonv(c, i, RK.hagel)) },
-      // Umkreis-Zeilen zuletzt und leicht abgesetzt: alles darüber ist Punktprognose
-      { umkreis: true, name: '30 km', s: d.zeiten.map((_, i) => stufeRR(d.umkreis ? d.umkreis[i] : null)) },
+      { gruppe: 0, name: 'ECMWF', s: rr(d.ecmwf) },
+      { gruppe: 1, name: 'Gewitter', s: d.zeiten.map((_, i) => stufeKonv(c, i, RK.gewitter)) },
+      { gruppe: 1, name: 'Hagel', s: d.zeiten.map((_, i) => stufeKonv(c, i, RK.hagel)) },
+      { gruppe: 2, name: '30 km', s: d.zeiten.map((_, i) => stufeRR(d.umkreis ? d.umkreis[i] : null)) },
       {
-        umkreis: true, name: 'Zugbahn', s: d.zeiten.map((_, i) => {
+        gruppe: 2, name: 'Zugbahn', s: d.zeiten.map((_, i) => {
           const z = d.stromauf && d.stromauf[i];
           return z ? RK.wahrscheinlichkeitStufen.filter((g) => z.p >= g).length : null;
         }),
@@ -212,9 +212,12 @@ HZ.meteogramm = (() => {
     // --- Risikozeilen (Regen je Modell, Umkreis, Gewitter/Hagel aus C-LAEF)
     const zeilen = risikoZeilen(daten);
     const ZH = Y.risikoZeile;
-    const kU = zeilen.findIndex((z) => z.umkreis);
-    const zeileY = (k) => Y.risiko + k * ZH + (kU >= 0 && k >= kU ? Y.risikoAbstand : 0);
+    const zeileY = (k) => Y.risiko + k * ZH + zeilen[k].gruppe * Y.risikoAbstand;
     const risikoEnde = zeileY(zeilen.length - 1) + ZH;
+    // Blöcke je Gruppe: [erste Zeile, Anzahl]
+    const bloecke = [];
+    zeilen.forEach((z, k) => { if (!k || z.gruppe !== zeilen[k - 1].gruppe) bloecke.push([k, 0]); bloecke[bloecke.length - 1][1]++; });
+    const kU = zeilen.findIndex((z) => z.gruppe === 2);
     zeilen.forEach((z, k) => {
       const y0 = zeileY(k);
       for (let i = 0; i < n; i++) {
@@ -222,7 +225,7 @@ HZ.meteogramm = (() => {
         if (st == null) el('rect', { x: spalte(i), y: y0, width: PX + 0.3, height: ZH, fill: '#f1f3f5' }, svg);
         else el('rect', { x: spalte(i), y: y0 + 1, width: PX + 0.3, height: ZH - 2, fill: st > 0 ? RK.farben[st - 1] : RK.gruen }, svg);
       }
-      if (k > 0 && k !== kU) el('line', { x1: L, x2: B - R, y1: y0, y2: y0, stroke: FARBE.gitter, 'stroke-width': 0.7 }, svg);
+      if (k > 0 && z.gruppe === zeilen[k - 1].gruppe) el('line', { x1: L, x2: B - R, y1: y0, y2: y0, stroke: FARBE.gitter, 'stroke-width': 0.7 }, svg);
       text(svg, L - 4, y0 + ZH / 2 + 3, z.name, { 'text-anchor': 'end', 'font-size': 8.5 });
       if (z.s.every((v) => v == null)) text(svg, L + 6, y0 + ZH / 2 + 3, 'keine Daten', { 'font-size': 9, fill: '#868e96' });
     });
@@ -231,8 +234,8 @@ HZ.meteogramm = (() => {
     for (let i = 0; i < n; i++) {
       const h = teile(daten.zeiten[i]).stunde;
       if (h % 6 === 0 && h !== 0) {
-        for (const [y1, y2] of kU >= 0 ? [[Y.risiko, zeileY(kU - 1) + ZH], [zeileY(kU), risikoEnde]] : [[Y.risiko, risikoEnde]]) {
-          el('line', { x1: spalte(i), x2: spalte(i), y1, y2, stroke: FARBE.gitter, 'stroke-dasharray': '2,3' }, svg);
+        for (const [k0, m] of bloecke) {
+          el('line', { x1: spalte(i), x2: spalte(i), y1: zeileY(k0), y2: zeileY(k0) + m * ZH, stroke: FARBE.gitter, 'stroke-dasharray': '2,3' }, svg);
         }
       }
     }
@@ -254,7 +257,7 @@ HZ.meteogramm = (() => {
     }
 
     // Panelrahmen
-    for (const [y0, h] of [[Y.wolken, Y.wolkenH], [Y.temp, Y.tempH], [Y.rr, Y.rrH], ...(kU >= 0 ? [[Y.risiko, kU * ZH], [zeileY(kU), risikoEnde - zeileY(kU)]] : [[Y.risiko, risikoEnde - Y.risiko]])]) {
+    for (const [y0, h] of [[Y.wolken, Y.wolkenH], [Y.temp, Y.tempH], [Y.rr, Y.rrH], ...bloecke.map(([k0, m]) => [zeileY(k0), m * ZH])]) {
       el('rect', { x: L, y: y0, width: n * PX, height: h, fill: 'none', stroke: '#adb5bd' }, svg);
     }
 
