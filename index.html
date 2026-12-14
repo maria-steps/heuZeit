@@ -13,6 +13,7 @@
     <h1 class="brand">heu<span>Zeit</span></h1>
     <nav class="tabs" role="tablist">
       <button class="tab active" role="tab" aria-selected="true" data-tab="prognose">heuZeit</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="trocknung">Trocknung</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="wetterkarten">Aktuelles Wetter</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="prognosekarten">Prognosekarten</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="info">Info</button>
@@ -36,13 +37,25 @@
           <div class="row">
             <input id="dauer" name="dauer" type="number" min="1" max="96" value="2" required>
             <select id="einheit" name="einheit">
-              <option value="tage" selected>Tage</option>
+              <option value="heutage" selected>Heutage</option>
               <option value="stunden">Stunden</option>
             </select>
           </div>
+          <p id="dauer-erklaerung" class="klein"></p>
         </div>
 
-        <div class="field">
+        <div class="field" id="feld-maehen">
+          <div class="row uhrzeiten">
+            <label>Mähen (Tag 1)<select id="maeh-von"></select></label>
+            <label>Einfahren fertig bis (letzter Tag)<select id="einfahren-bis"></select></label>
+            <details class="modell-info uhrzeit-info">
+              <summary title="Hinweis">ⓘ</summary>
+              <div class="modell-info-text"><p>Ab dem Mähzeitpunkt muss es bis zum Einfahren durchgehend trocken sein. Ist ein späterer Mähzeitpunkt für dich machbar, wähle den späteren. Tipp: Beim Einfahren mindestens 2 Stunden Puffer einrechnen, weil die Modelle beim Zeitpunkt von Regen oft ein paar Stunden danebenliegen. Willst du um 18:00 fertig sein, wähle also 20:00.</p></div>
+            </details>
+          </div>
+        </div>
+
+        <div class="field" id="feld-start" hidden>
           <span class="label">Trocken ab</span>
           <div class="chips" role="radiogroup">
             <label><input type="radio" name="start" value="-1"> beliebig</label>
@@ -53,11 +66,17 @@
           </div>
         </div>
 
-        <details class="testmodus">
-          <summary>Testmodus: vergangene Vorhersage ansehen</summary>
-          <p class="klein">Zeigt archivierte Vorhersagen ab dem gewählten Tag (z. B. aus dem Sommer). Verfügbar sind AROME, ICON-D2 und ECMWF, C-LAEF leider nicht. Feld leeren für die aktuelle Prognose.</p>
-          <input id="testdatum" type="date" min="2024-01-01">
-        </details>
+        <div class="field">
+          <span class="label">Modus</span>
+          <div class="chips" role="radiogroup">
+            <label><input type="radio" name="modus" value="echtzeit" checked> Echtzeit</label>
+            <label><input type="radio" name="modus" value="test"> Testmodus</label>
+          </div>
+          <div id="feld-testdatum" class="testmodus" hidden>
+            <input id="testdatum" type="date" min="2024-01-01" aria-label="Testdatum">
+            <p class="klein">Archivierte Vorhersage ab diesem Tag (z. B. aus dem Sommer), für Meteogramm, Heutage und Trocknung. C-LAEF gibt es dafür nicht; die Karten bleiben aktuell.</p>
+          </div>
+        </div>
 
         <button type="submit" class="primary">Prognose anzeigen</button>
       </form>
@@ -73,24 +92,76 @@
           <h3>Meteogramm</h3>
           <div class="chart-scroll"><div id="meteogramm"></div></div>
           <div id="tooltip" class="tooltip" hidden></div>
-          <ul class="legende">
-            <li><i class="lg lg-arome"></i>Temperatur AROME (Hauptmodell)</li>
-            <li><i class="lg lg-rf"></i>relative Luftfeuchte (rechte Achse)</li>
-            <li><i class="lg lg-fallback"></i>Temperatur ECMWF (nach Ende von AROME)</li>
-            <li><i class="lg lg-tband"></i>Spannbreite übrige Modelle</li>
-            <li><i class="lg lg-rain"></i>Regen Hauptmodell</li>
-            <li><i class="lg lg-schnee"></i>Schnee Hauptmodell</li>
-            <li><i class="lg lg-rband"></i>Niederschlag Spannbreite aller Modelle</li>
-            <li><i class="lg lg-wolke"></i>Wolken (hoch / mittel / tief)</li>
-            <li><i class="lg lg-sonne"></i>Sonnenschein</li>
-            <li><i class="lg lg-fenster"></i>mögliches Heuernte-Fenster</li>
-          </ul>
+          <details class="legende-box">
+            <summary>Legende</summary>
+            <ul class="legende">
+              <li><i class="lg lg-arome"></i>Temperatur AROME (Hauptmodell)</li>
+              <li><i class="lg lg-rf"></i>relative Luftfeuchte (rechte Achse)</li>
+              <li><i class="lg lg-fallback"></i>Temperatur ECMWF (nach Ende von AROME)</li>
+              <li><i class="lg lg-tband"></i>Temperatur-Spannbreite aller Modelle</li>
+              <li><i class="lg lg-rain"></i>Regen Hauptmodell</li>
+              <li><i class="lg lg-schnee"></i>Schnee Hauptmodell</li>
+              <li><i class="lg lg-rband"></i>Niederschlag Spannbreite aller Modelle</li>
+              <li><i class="lg lg-wolke"></i>Wolken (hoch / mittel / tief)</li>
+              <li><i class="lg lg-sonne"></i>Sonnenschein</li>
+              <li><i class="lg lg-fenster"></i>mögliches Heuernte-Fenster</li>
+            </ul>
+            <ul class="legende">
+              <li><i class="lg" style="background:#8ce99a"></i>kaum Risiko</li>
+              <li><i class="lg" style="background:#ffe066"></i>geringes Risiko</li>
+              <li><i class="lg" style="background:#ff922b"></i>mittleres Risiko</li>
+              <li><i class="lg" style="background:#e03131"></i>hohes Risiko</li>
+              <li><i class="lg" style="background:#f1f3f5"></i>keine Daten</li>
+            </ul>
+          </details>
           <p id="modellstand" class="klein"></p>
+        </div>
+        <div id="ausblick" class="card" hidden>
+          <h3>Vorsichtiger Blick in die Zukunft</h3>
+          <p class="klein">Das ist nur eine grobe Tendenz, keine genaue Vorhersage.</p>
+          <div id="ausblick-status" class="klein" hidden></div>
+          <div class="chart-scroll"><div id="ausblick-tage" class="ausblick-leiste"></div></div>
         </div>
         <div id="wettertext" class="card" hidden>
           <h3>Wetterbericht <span id="wettertext-land"></span></h3>
-          <p class="klein">Die Prognosetexte der GeoSphere Austria (Österreichs staatlicher Wetterdienst) dürfen ohne Genehmigung nicht in andere Seiten übernommen werden. Hier geht es direkt zum Text:</p>
           <p><a id="wettertext-link" href="https://www.geosphere.at/de" target="_blank" rel="noopener">Prognose der GeoSphere Austria öffnen</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-trocknung" class="tabpanel" role="tabpanel" hidden>
+      <div class="spielerei" aria-label="Hinweis: Spielerei">Spielerei</div>
+      <div class="card form">
+        <div class="field">
+          <span class="label">Wie trocknest du dein Heu?</span>
+          <div id="trocknung-verfahren" class="chips" role="radiogroup"></div>
+        </div>
+        <div class="row trocknung-zahlen">
+          <div class="field">
+            <label for="trocknung-arbeit">Dauer des Einfahrens (Stunden)</label>
+            <input id="trocknung-arbeit" type="number" min="1" max="12" value="2">
+          </div>
+          <div class="field">
+            <label for="trocknung-puffer">Puffer danach für Modellfehler (Stunden)</label>
+            <input id="trocknung-puffer" type="number" min="0" max="24" value="2">
+          </div>
+        </div>
+        <p class="klein">Für jeden Tag wird ein Mähtermin am Vormittag angenommen (sobald der Tau abgetrocknet ist). heuZeit rechnet Stunde für Stunde, wie viel Wasser das Wetter aus dem Schnittgut holen kann, zieht Regen und Tau ab und sucht die erste Stunde, ab der eingefahren werden kann. Nach dem Einfahren muss es noch die Pufferzeit trocken bleiben. Nötige Verdunstung ab dem Mähen: Warmbelüftung / Entfeuchter 9,5 mm, Kaltbelüftung / Ballentrocknung 12 mm, Bodenheu 16,5 mm.</p>
+      </div>
+      <div id="trocknung-leer" class="status">Bitte zuerst im Tab „heuZeit“ einen Ort wählen und die Prognose laden.</div>
+      <div id="trocknung-ergebnis" hidden>
+        <div class="card">
+          <h2 id="trocknung-ort"></h2>
+          <div id="trocknung-liste"></div>
+          <ul class="legende">
+            <li><i class="lg lg-trocken"></i>Trocknungsfortschritt (oben gestrichelt: Ziel erreicht)</li>
+            <li><i class="lg lg-einfahren"></i>Einfahren</li>
+            <li><i class="lg lg-puffer"></i>Puffer</li>
+            <li><i class="lg lg-rain"></i>Regen Hauptmodell</li>
+            <li><i class="lg lg-rband"></i>Regen in einem anderen Modell oder im Ensemble</li>
+            <li><i class="lg lg-nacht"></i>Nacht</li>
+          </ul>
+          <p id="trocknung-vorregen" class="klein"></p>
         </div>
       </div>
     </section>
@@ -99,16 +170,15 @@
       <div id="wetterkarten-status" class="status" hidden></div>
       <div class="card">
         <h3>Messwerte der nächsten Wetterstationen</h3>
-        <p class="klein">Teilautomatische Wetterstationen (TAWES) der GeoSphere Austria, letzte 24 Stunden in 10-Minuten-Werten. Niederschlag und Sonnenschein als Stundensummen; die laufende Stunde (gestrichelt) zeigt die Summe der bisherigen 10-Minuten-Werte.</p>
         <select id="station-wahl" aria-label="Station wählen" hidden></select>
         <p id="station-art" class="klein"></p>
         <div id="stationen-status" class="status" hidden></div>
         <p id="stationen-jetzt" class="klein"></p>
         <div id="stationen-grafik" class="stationen-grafik"></div>
+        <p class="klein">Teilautomatische Wetterstationen (TAWES) der GeoSphere Austria, letzte 24 Stunden in 10-Minuten-Werten. Niederschlag und Sonnenschein als Stundensummen; die laufende Stunde (gestrichelt) zeigt die Summe der bisherigen 10-Minuten-Werte.</p>
       </div>
       <div class="card">
         <h3>Radarbild</h3>
-        <p class="klein">Niederschlagsradar der letzten 2 Stunden in 10-Minuten-Schritten (RainViewer, Zusammenschau europäischer Wetterdienst-Radare).</p>
         <div id="karte-radar" class="karte"></div>
         <div id="zeit-radar" class="zeitleiste"></div>
         <div class="farblegende" title="Farbskala von RainViewer (Universal Blue), Werte gerundet">
@@ -117,19 +187,20 @@
           <span><i style="background:#1565a8"></i>mäßig (2–10)</span>
           <span><i style="background:#0b3473"></i>stark (10–20)</span>
           <span><i style="background:#ffe600"></i>sehr stark (20–50)</span>
-          <span><i style="background:#ff8c00"></i>Starkregen</span>
-          <span><i style="background:#e81e1e"></i>Unwetter</span>
+          <span><i style="background:#ff8c00"></i>Starkregen (50–100)</span>
+          <span><i style="background:#e81e1e"></i>Unwetter (&gt; 100)</span>
           <span><i style="background:#ff9eff"></i>Hagel möglich</span>
           <span class="klein">ca. mm pro Stunde</span>
         </div>
+        <p class="klein">Niederschlagsradar der letzten 2 Stunden in 10-Minuten-Schritten (RainViewer, Zusammenschau europäischer Wetterdienst-Radare).</p>
       </div>
       <div class="card">
         <h3>Niederschlagsanalyse INCA (GeoSphere)</h3>
-        <p class="klein">Zum Vergleich mit dem Radarbild: INCA-Analyse der GeoSphere Austria, letzte 6 Stunden als Stundensummen. Einheitlich für ganz Österreich aus dem österreichischen Wetterradar und den Stationsmessungen berechnet, kommt aber erst mit ca. 1 Stunde Verzug. Schnee (lila) ist über die Lufttemperatur abgeschätzt (unter 1 °C).</p>
         <div id="inca-status" class="status" hidden></div>
         <div id="karte-inca" class="karte"></div>
         <div id="zeit-inca" class="zeitleiste"></div>
         <div id="legende-inca"></div>
+        <p class="klein">Zum Vergleich mit dem Radarbild: INCA-Analyse der GeoSphere Austria, letzte 6 Stunden als Stundensummen. Einheitlich für ganz Österreich aus dem österreichischen Wetterradar und den Stationsmessungen berechnet, kommt aber erst mit ca. 1 Stunde Verzug. Gleiche Farben wie das Radarbild. Schnee (lila) ist über die Lufttemperatur abgeschätzt (unter 1 °C) und in cm Neuschnee pro Stunde umgerechnet (Faustregel 1 mm Wasser ≈ 1 cm Schnee, bei kaltem Pulverschnee eher 1,5–2 cm).</p>
       </div>
       <div class="card">
         <h3>Blitze</h3>
@@ -138,18 +209,33 @@
       </div>
       <div class="card">
         <h3>Satellitenbild</h3>
-        <p class="klein">Meteosat (MTG), letzte 5 Stunden in 10-Minuten-Schritten. Tagsüber sichtbarer Kanal (VIS 0,6 µm, 500 m), nachts Infrarot (IR 10,5 µm, 1 km): helle Flächen sind hohe, kalte Wolken.</p>
         <div id="karte-sat" class="karte"></div>
         <div id="zeit-sat" class="zeitleiste"></div>
+        <p class="klein">Meteosat (MTG), letzte 5 Stunden in 10-Minuten-Schritten. Tagsüber sichtbarer Kanal (VIS 0,6 µm, 500 m), nachts Infrarot (IR 10,5 µm, 1 km): helle Flächen sind hohe, kalte Wolken.</p>
       </div>
     </section>
 
     <section id="tab-prognosekarten" class="tabpanel" role="tabpanel" hidden>
+      <div id="modellwahl" class="modellwahl" role="group" aria-label="Modell wählen">
+        <button type="button" class="kombi" data-modell="kombi" aria-pressed="true">Modellkombi</button>
+        <div class="einzeln">
+          <button type="button" data-modell="INCA" aria-pressed="false">INCA</button>
+          <button type="button" data-modell="AROME" aria-pressed="false">AROME</button>
+          <button type="button" data-modell="ICON" aria-pressed="false">ICON-D2</button>
+          <button type="button" data-modell="ECMWF" aria-pressed="false">ECMWF</button>
+        </div>
+        <details class="modell-info">
+          <summary title="Erklärung">ⓘ</summary>
+          <div class="modell-info-text">
+            <p><b>Modellkombi:</b> Zuerst <b>Nowcast INCA</b> (nächste ca. 2–3 Stunden in 15-Minuten-Schritten, aus Radar und Messungen hochgerechnet), danach <b>Wettermodell</b>: AROME (bis ca. 2,5 Tage), dann ECMWF. Der Farbbalken unter dem Regler und das Schild in der Karte zeigen, welche Quelle gerade zu sehen ist.</p>
+            <p><b>Einzelmodell wählen:</b> Mit den kleinen Knöpfen kannst du ein einzelnes Modell wählen; dann sind nur die Stunden wählbar, die dieses Modell abdeckt (grau = keine Daten). Die Wahl gilt für beide Karten.</p>
+          </div>
+        </details>
+      </div>
       <div id="prognosekarten-status" class="status" hidden></div>
       <div class="karten-raster">
         <div class="card">
           <h3>Niederschlag pro Stunde</h3>
-          <p class="klein">Zuerst <b>Nowcast INCA</b> (nächste ca. 2–3 Stunden in 15-Minuten-Schritten, aus Radar und Messungen hochgerechnet), danach <b>Wettermodell</b>: AROME (bis ca. 2,5 Tage), dann ECMWF. Der Farbbalken unter dem Regler und das Schild in der Karte zeigen, welche Quelle gerade zu sehen ist.</p>
           <div id="karte-rr" class="karte"></div>
           <div id="zeit-rr" class="zeitleiste"></div>
           <div id="quellen-rr" class="quellband"></div>
@@ -175,7 +261,8 @@
     <section id="tab-info" class="tabpanel" role="tabpanel" hidden>
       <div class="card prose">
         <h2>Was zeigt heuZeit?</h2>
-        <p>heuZeit sucht in der Wettervorhersage für deinen Standort nach Zeiträumen, die lang genug trocken sind, um Heu zu machen. Du gibst an, wie lange es mindestens trocken bleiben muss und ab welcher Tageszeit. Passende Zeiträume werden im Meteogramm <strong>grün schraffiert</strong> markiert und darüber aufgelistet.</p>
+        <p>heuZeit sucht in der Wettervorhersage für deinen Standort nach Zeiträumen, die lang genug trocken sind, um Heu zu machen. Du gibst an, wie viele Heutage du brauchst (oder wie viele Stunden es trocken bleiben muss). Passende Zeiträume werden im Meteogramm <strong>grün schraffiert</strong> markiert und darüber aufgelistet.</p>
+        <p>Außerdem: Tab „Trocknung“ (wann das Heu nach dem Mähen trocken genug ist), „Aktuelles Wetter“ (Stationsmesswerte, Radar, INCA, Blitze, Satellit) und „Prognosekarten“ (Regen pro Stunde und Regensumme auf der Karte).</p>
 
         <h2>Verwendete Wettermodelle</h2>
         <table>
@@ -183,8 +270,10 @@
           <tbody>
             <tr><td>AROME Österreich</td><td>GeoSphere Austria</td><td>1 km</td><td>ca. 2,5 Tage</td><td>Hauptmodell</td></tr>
             <tr><td>C-LAEF (Ensemble)</td><td>GeoSphere Austria</td><td>1 km</td><td>ca. 2,5 Tage</td><td>Spannbreite (10 %- bis 90 %-Wert)</td></tr>
-            <tr><td>ICON-D2</td><td>Deutscher Wetterdienst</td><td>2 km</td><td>2 Tage</td><td>Spannbreite, Wolkenschichten</td></tr>
+            <tr><td>ICON-D2</td><td>Deutscher Wetterdienst</td><td>2 km</td><td>2 Tage</td><td>Spannbreite, Wolkenschichten, Verdunstung für den Tab „Trocknung“, Regenkarte</td></tr>
             <tr><td>ECMWF IFS HRES</td><td>Europäisches Zentrum (EZMW)</td><td>9 km</td><td>bis 10 Tage</td><td>Spannbreite, Hauptmodell nach Ende von AROME, Wolkenschichten</td></tr>
+            <tr><td>ECMWF Ensemble (51 Läufe)</td><td>Europäisches Zentrum (EZMW)</td><td>25 km</td><td>ca. 15 Tage</td><td>Vorsichtiger Blick in die Zukunft</td></tr>
+            <tr><td>INCA (Analyse und Nowcast)</td><td>GeoSphere Austria</td><td>1 km</td><td>letzte Stunden / nächste ca. 3 Stunden</td><td>Vorregen, INCA-Karte, Beginn der Regenkarte</td></tr>
           </tbody>
         </table>
         <p>Die Modelle werden mehrmals täglich neu gerechnet. heuZeit holt bei jeder Abfrage den jeweils neuesten Lauf.</p>
@@ -192,20 +281,79 @@
         <h2>So liest du das Meteogramm</h2>
         <ul>
           <li><strong>Zeitachse:</strong> von jetzt bis 5 Tage voraus, in österreichischer Zeit. Senkrechte Linien trennen die Tage.</li>
-          <li><strong>Temperatur und Luftfeuchte (oben)</strong>: siehe unten. Die grüne dünne Linie ist die relative Luftfeuchte in 2 m Höhe (rechte Achse, 0–100 %). Nachtstunden sind leicht grau hinterlegt.</li>
+          <li><strong>Luftfeuchte (oben):</strong> die grüne dünne Linie ist die relative Luftfeuchte in 2 m Höhe (rechte Achse, 0–100 %). Nachtstunden sind leicht grau hinterlegt.</li>
           <li><strong>Wolken (mittlerer Streifen):</strong> drei Zeilen für hohe, mittlere und tiefe Wolken. Je dunkler das Grau, desto stärker ist der Himmel in dieser Höhe bedeckt. Tiefe Wolken: bis ca. 2 km, mittlere: ca. 2–6 km, hohe: darüber.</li>
           <li><strong>Sonnenschein (gelber Hintergrund hinter Wolken und Niederschlag):</strong> je kräftiger das Gelb, desto mehr Sonne kommt in dieser Stunde durch. Blasses Gelb heißt: Tag, aber kaum Sonne wegen Wolken. Grau-blau ist Nacht.</li>
-          <li><strong>Temperatur (rote Linie):</strong> Temperatur in 2 m Höhe laut AROME. Nach dem Ende von AROME wird die Linie gestrichelt mit ECMWF weitergeführt. Der hellrote Bereich zeigt, wie weit die anderen Modelle auseinanderliegen. Ein breites Band heißt: die Prognose ist unsicher.</li>
+          <li><strong>Temperatur (rote Linie):</strong> Temperatur in 2 m Höhe laut AROME. Nach dem Ende von AROME wird die Linie gestrichelt mit ECMWF weitergeführt. Der hellrote Bereich zeigt, wie weit die Modelle auseinanderliegen (kleinster bis größter Wert aus AROME, ICON-D2, ECMWF und C-LAEF 10 % bis 90 %). Ein breites Band heißt: die Prognose ist unsicher.</li>
           <li><strong>Niederschlag (Balken unten):</strong> dunkelblau ist Regen, lila ist Schnee (als Wassermenge in mm) pro Stunde laut Hauptmodell. Hellblau zeigt die Spannbreite aller Modelle (vom kleinsten bis zum größten Wert). Bei überwiegend Schnee ist die Spannbreite hell-lila. Hellblau ohne dunkelblau heißt: das Hauptmodell rechnet trocken, aber mindestens ein anderes Modell zeigt Regen.</li>
+          <li><strong>Risikozeilen:</strong> Regen je Modell gelb ab 0,1 mm/h, orange ab 0,5 mm/h, rot ab 2 mm/h. C-LAEF: gelb, sobald einige Ensemble-Läufe Regen bringen (p90), orange/rot je nach Menge. „30 km“: stärkster Regen an 21 Punkten bis 30 km rund um den Ort (AROME, ICON-D2, ECMWF), zeigt Schauer und Gewitter in der Nähe. „Zugbahn“: Anteil der Punkte (bis 30 km) und Modelle mit Regen ab 0,1 mm/h, aber nur in Windrichtung stromaufwärts, also im Kegel ±60° um die Richtung, aus der der Wind in 700 hPa (ca. 3 km Höhe, steuert Schauer und Wolken) kommt; gelb ab 10 %, orange ab 30 %, rot ab 60 %. Bei schwachem Höhenwind (unter 10 km/h) zählt der ganze Umkreis. Gewitter und Hagel aus C-LAEF: CAPE (Labilität) zusammen mit kräftigem Schauersignal; Hagel ist nur eine grobe Abschätzung, weil C-LAEF keine eigene Hagelgröße liefert. C-LAEF reicht ca. 2,5 Tage, im Testmodus fehlt es.</li>
           <li><strong>Grün schraffiert:</strong> mögliches Heuernte-Fenster.</li>
         </ul>
+        <p>Die Farberklärung öffnet der Knopf „Legende“ unter dem Meteogramm. Darunter steht, von wann der jeweils neueste Lauf von AROME, C-LAEF, ICON-D2 und ECMWF ist.</p>
 
         <h2>Wann gilt eine Stunde als trocken?</h2>
-        <p>Eine Stunde zählt als trocken, wenn das Hauptmodell weniger als <strong>0,1 mm</strong> Niederschlag rechnet <em>und</em> kein anderes Modell (ICON-D2, ECMWF, C-LAEF-Median) mehr als <strong>0,5 mm</strong> zeigt. Ein Heuernte-Fenster beginnt zur gewählten Uhrzeit (bei „beliebig“ zu jeder vollen Stunde) und muss über die ganze gewählte Dauer durchgehend trocken sein.</p>
-        <p>Die Bewertung ist ein Hilfsmittel und ersetzt nicht den eigenen Blick auf Himmel, Wiese und Wetterbericht. Luftfeuchte, Tau, Wind, Gewitterrisiko und Regen windaufwärts werden in einer späteren Version berücksichtigt.</p>
+        <p>Eine Stunde zählt als trocken, wenn <strong>AROME und ICON-D2</strong> beide weniger als <strong>0,1 mm</strong> Niederschlag rechnen <em>und</em> weder ECMWF noch der C-LAEF-Median mehr als <strong>0,5 mm</strong> zeigen. Die zwei feinen Modelle zählen gleich, weil sie Schauer oft punktgenau, aber ein paar Kilometer oder eine Stunde daneben setzen. Nach dem Ende von AROME und ICON-D2 (ca. 2 Tage) entscheidet ECMWF. Ein Heuernte-Fenster muss über die ganze gewählte Dauer durchgehend trocken sein, Nächte inklusive:</p>
+        <ul>
+          <li><strong>Heutage:</strong> Mähen am Tag 1 zur gewählten Uhrzeit (ab da muss es trocken sein), Einfahren fertig am letzten Tag bis zur gewählten Uhrzeit (beides stündlich von 06:00 bis 22:00 wählbar, Standard 09:00 und 20:00). Beim Einfahren am besten mindestens 2 Stunden Puffer einrechnen. Beispiel: 3 Heutage ab 09:00 = Mähen am Montag um 9 Uhr bis Mittwoch 20 Uhr, also 59 Stunden trocken (nicht 72). 1 Heutag = Mähen und Einfahren am selben Tag. An den Tagen der Zeitumstellung zählt die Uhrzeit, nicht die Stundenzahl.</li>
+          <li><strong>Stunden:</strong> freie Stundenzahl ab der gewählten Uhrzeit (bei „beliebig“ ab jeder vollen Stunde).</li>
+        </ul>
+        <p>Im Meteogramm ist die ganze trockene Phase grün schraffiert, in der mindestens ein passendes Fenster liegt, also auch trockene Stunden vor dem Mähen und nach dem Einfahren. Mehrere passende Mähtage ergeben einen längeren grünen Bereich. Die Liste über dem Meteogramm nennt die einzelnen Fenster vom Mähen bis zum Einfahren.</p>
+        <p>
+        <p>Die Bewertung ist ein Hilfsmittel und ersetzt nicht den eigenen Blick auf Himmel, Wiese und Wetterbericht. Gewitter, Hagel und Regen in der Umgebung zeigen die Risikozeilen unter dem Meteogramm. Luftfeuchte, Tau, Wind und Verdunstung rechnet der Tab „Trocknung“ mit ein.</p>
+
+        <h2>Vorsichtiger Blick in die Zukunft</h2>
+        <p>Ganz unten im Tab „heuZeit“ stehen die Tage nach dem Meteogramm, solange das ECMWF-Ensemble reicht (ca. 15 Tage). Das ist nur eine grobe Tendenz, keine genaue Vorhersage.</p>
+        <ul class="legende">
+          <li><span class="ampel gruen"></span> Regenwahrscheinlichkeit unter 15 % und Tageshöchsttemperatur mind. 20 °C</li>
+          <li><span class="ampel gelb"></span> Regenwahrscheinlichkeit bis 30 % und Tageshöchsttemperatur über 15 °C</li>
+          <li><span class="ampel rot"></span> höhere Regenwahrscheinlichkeit oder Tageshöchsttemperatur höchstens 15 °C</li>
+        </ul>
+        <p>Regenwahrscheinlichkeit = Anteil der 51 Läufe des ECMWF-Ensembles, die an diesem Tag mindestens 0,5 mm Regen rechnen. „max.“ = Tageshöchsttemperatur (Median der 51 Läufe). Daten: Open-Meteo (ECMWF IFS Ensemble, 0,25°).</p>
+
+        <h2>Tab „Trocknung“: so wird gerechnet</h2>
+        <p><strong>Das ist vorerst nur eine Spielerei.</strong> Die Rechnung stützt sich auf Fachquellen, ist aber noch nicht an echten Ernten geprüft. Bitte nicht blind darauf verlassen.</p>
+        <p>Statt nur trockene Stunden zu zählen, rechnet heuZeit eine <strong>Trocknungsbilanz</strong> wie das Heutrocknungsmodell des Deutschen Wetterdienstes: ab dem Mähen wird Stunde für Stunde die mögliche Verdunstung (Referenzverdunstung ET0 nach FAO, aus Sonne, Temperatur, Luftfeuchte und Wind; ICON-D2, danach ECMWF) aufsummiert.</p>
+        <table>
+          <thead><tr><th>Verfahren</th><th>nötige Verdunstung</th><th>Luftfeuchte beim Einfahren</th><th>übliche Feldliegezeit</th></tr></thead>
+          <tbody>
+            <tr><td>Warmbelüftung / Entfeuchter (ca. 60 % TM)</td><td>9,5 mm</td><td>höchstens 70 %</td><td>1–2 Tage</td></tr>
+            <tr><td>Kaltbelüftung / Ballen (ca. 65–75 % TM)</td><td>12 mm</td><td>höchstens 65 %</td><td>1–2 Tage</td></tr>
+            <tr><td>Bodenheu (ca. 80 % TM am Feld)</td><td>16,5 mm</td><td>höchstens 57 %</td><td>3–5 Tage</td></tr>
+          </tbody>
+        </table>
+        <ul>
+          <li><strong>Mähen:</strong> zwischen 8 und 11 Uhr, sobald der Taupunktabstand mindestens 3 °C beträgt (Tau abgetrocknet).</li>
+          <li><strong>Regen:</strong> ein Regenereignis unter 0,5 mm bremst kaum. Darüber wird die doppelte Regenmenge abgezogen; ab 2,6 mm oder 3 Stunden Regen beginnt die Trocknung fast von vorne (12 % des Ziels).</li>
+          <li><strong>Tau:</strong> eine Nacht mit mindestens 3 Stunden Taupunktabstand bis 2 °C gilt als Taunacht und kostet 0,3 mm.</li>
+          <li><strong>Vorregen:</strong> mehr als 5 mm in den 24 Stunden vor dem Mähen: der Mähtag trocknet 20 % langsamer. Für die Stunden vor Prognosebeginn nimmt heuZeit die INCA-Analyse der GeoSphere (Radar und Stationsmessungen), sonst ICON-D2/ECMWF.</li>
+          <li><strong>Einfahren:</strong> dauert die eingestellte Zeit (Standard 2 Stunden), frühestens, wenn das Ziel erreicht ist, Beginn ab 10 Uhr und fertig bis 20 Uhr, und die Luftfeuchte unter dem Grenzwert liegt. Über ca. 57 % Luftfeuchte kann Gras nicht unter 20 % Wasser trocknen.</li>
+          <li><strong>Puffer:</strong> nach dem Einfahren muss es noch die eingestellte Zeit (Standard 2 Stunden) trocken bleiben, weil die Modelle bei der Uhrzeit von Regen oft einige Stunden danebenliegen.</li>
+          <li><strong>Ampel:</strong> Rot bei Regen über 0,5 mm auf dem Schnittgut, Regen während Einfahren oder Puffer, Gewittergefahr (CAPE über 1500 J/kg mit Regen in einem Modell), Sturmböen über 70 km/h oder sehr langer Feldliegezeit. Gelb bei wenig Regen, Regen nur in einem anderen Modell oder im Ensemble, Gewitterneigung (CAPE über 500 J/kg), Böen über 50 km/h, Taunächten oder viel Vorregen.</li>
+        </ul>
+        <h3>Alle Kriterien im Überblick</h3>
+        <p class="klein">[B] = in einer Fachquelle belegt, [A] = daraus abgeleitet, an eigenen Ernten zu prüfen.</p>
+        <table>
+          <thead><tr><th>Kriterium</th><th>Grün</th><th>Gelb</th><th>Rot</th><th>Basis</th></tr></thead>
+          <tbody>
+            <tr><td>Trocknungsbilanz (Verdunstung ab Mähen)</td><td>Ziel erreicht: 9,5 / 12 / 16,5 mm je Verfahren</td><td>–</td><td>Ziel in der Prognose nicht erreicht (grau: Prognose zu kurz)</td><td>[B] DWD: 40 % Wasser = 9,5 mm, 20 % Wasser = 16,5 mm; 12 mm [A]</td></tr>
+            <tr><td>Regen auf dem Schnittgut (AROME oder ICON-D2)</td><td>kein Regen ab 0,1 mm/h</td><td>Regenereignis unter 0,5 mm</td><td>Regenereignis ab 0,5 mm</td><td>[B] DWD: unter 0,5 mm/Tag bremst kaum; Gumpenstein: über 5 mm mehr Rohasche</td></tr>
+            <tr><td>Regen beim Einfahren und im Puffer</td><td>kein Regen ab 0,1 mm/h</td><td>Puffer reicht über das Prognoseende</td><td>Regen ab 0,1 mm/h</td><td>[A] Puffer für Fehler bei der Uhrzeit von Regen</td></tr>
+            <tr><td>Regen in anderen Modellen / Ensemble</td><td>höchstens 0,5 mm/h</td><td>ICON-D2, ECMWF oder C-LAEF 90 % über 0,5 mm/h</td><td>–</td><td>[A]</td></tr>
+            <tr><td>Luftfeuchte beim Einfahren</td><td colspan="3">Einfahren erst, wenn sie unter dem Grenzwert liegt: Warmbelüftung 70 %, Kaltbelüftung/Ballen 65 %, Bodenheu 57 %</td><td>[B] DWD: über 57 % nicht unter 20 % Wasser, über 66 % nicht unter 25 %; Agroscope: lagerfähig erst unter 45–50 %</td></tr>
+            <tr><td>Feldliegezeit</td><td>Belüftung bis 36 h, Bodenheu bis 80 h</td><td>darüber</td><td>Belüftung über 60 h, Bodenheu über 120 h</td><td>[B] KTBL: Belüftungsheu 1–2 Tage, Bodenheu 3–5 Tage</td></tr>
+            <tr><td>Tau in der Nacht</td><td>keine Taunacht</td><td>Taunacht (≥ 3 h Taupunktabstand ≤ 2 °C): Nachtschwad, Abzug 0,3 mm</td><td>–</td><td>[A]; Nachtschwad [B] LK Schleswig-Holstein</td></tr>
+            <tr><td>Mähbeginn (Tau am Morgen)</td><td>Taupunktabstand ≥ 3 °C zwischen 8 und 11 Uhr</td><td>bis 11 Uhr nicht erreicht</td><td>–</td><td>[A]; DWD rechnet mit Schnitt um 8 Uhr</td></tr>
+            <tr><td>Vorregen (24 h vor dem Mähen)</td><td>bis 5 mm</td><td>über 10 mm</td><td>–</td><td>[A] nach Purdue/Rotz: nasser Boden bremst vor allem bei Bewölkung; über 5 mm trocknet der Mähtag 20 % langsamer</td></tr>
+            <tr><td>Gewitter (CAPE)</td><td>unter 500 J/kg</td><td>500 J/kg und mehr</td><td>ab 1500 J/kg und Regen in einem Modell</td><td>[A]</td></tr>
+            <tr><td>Böen</td><td>unter 50 km/h</td><td>50–70 km/h (Schwad verweht)</td><td>ab 70 km/h</td><td>[A]; Wind wirkt sonst über die Verdunstung</td></tr>
+            <tr><td>Sonne, Temperatur, Luftfeuchte, Wind</td><td colspan="3">keine eigene Ampel: sie stecken in der Verdunstung ET0 und verlängern oder verkürzen die Feldliegezeit</td><td>[B] Rotz: Sonne ist der Hauptantrieb, bei Bewölkung bis 6 Tage statt 1,5</td></tr>
+          </tbody>
+        </table>
+
+        <p>Die Werte mit Quelle: DWD (Verdunstungssummen, Luftfeuchte-Gleichgewicht, Regen), Agroscope und KTBL (Trockenmasse, Feldliegezeit), Purdue und Rotz (Sonne, Bodenfeuchte). Abzüge für Regen und Tau sowie die Ampel-Grenzen sind abgeleitet und sollten an eigenen Ernten geprüft werden. Alle Werte stehen in <code>js/config.js</code>.</p>
 
         <h2>Testmodus</h2>
-        <p>Im Testmodus zeigt heuZeit archivierte Vorhersagen ab einem gewählten Tag, z. B. aus dem Sommer. Diese Daten kommen von der Historical-Forecast-API von Open-Meteo. Sie setzen sich aus den jeweils frischesten Modellläufen zusammen und sind daher etwas treffsicherer als eine echte Vorhersage über mehrere Tage. C-LAEF ist dort nicht verfügbar.</p>
+        <p>Unter „Modus“ wählst du zwischen <strong>Echtzeit</strong> (aktuelle Prognose) und <strong>Testmodus</strong>. Im Testmodus zeigt heuZeit archivierte Vorhersagen ab einem gewählten Tag, z. B. aus dem Sommer, für Meteogramm, Heutage, Trocknung und Blick in die Zukunft (dort nicht verfügbar). Die Karten im Tab „Aktuelles Wetter“ und „Prognosekarten“ bleiben aktuell. Diese Daten kommen von der Historical-Forecast-API von Open-Meteo. Sie setzen sich aus den jeweils frischesten Modellläufen zusammen und sind daher etwas treffsicherer als eine echte Vorhersage über mehrere Tage. C-LAEF ist dort nicht verfügbar.</p>
 
         <h2>Datenquellen</h2>
         <ul>
@@ -214,23 +362,56 @@
           <li>Satellitenbilder: <a href="https://view.eumetsat.int" target="_blank" rel="noopener">EUMETSAT EUMETView</a> (Meteosat Third Generation, FCI).</li>
           <li>Radar: <a href="https://www.rainviewer.com/api.html" target="_blank" rel="noopener">RainViewer</a>, frei für nicht-kommerzielle Nutzung.</li>
           <li>Stationsmesswerte: TAWES-Stationen (<code>tawes-v1-10min</code>) der <a href="https://data.hub.geosphere.at" target="_blank" rel="noopener">GeoSphere Austria</a>, CC BY 4.0.</li>
+          <li>INCA-Analyse: <code>inca-v1-1h-1km</code> der <a href="https://data.hub.geosphere.at" target="_blank" rel="noopener">GeoSphere Austria</a>, CC BY 4.0. Stundenwerte aus Radar und Stationen, für die INCA-Karte und den Vorregen.</li>
           <li>Nowcast: INCA-Nowcast (<code>nowcast-v1-15min-1km</code>) der <a href="https://data.hub.geosphere.at" target="_blank" rel="noopener">GeoSphere Austria</a>, CC BY 4.0. Hochrechnung aus Radar, Satellit und Messungen für die nächsten ca. 3 Stunden.</li>
           <li>Blitze: eingebettete Live-Karte von <a href="https://www.blitzortung.org" target="_blank" rel="noopener">Blitzortung.org</a> (privates, nicht kommerzielles Messnetz).</li>
-          <li>Prognosekarten: AROME über GeoSphere Data Hub (Gitter ca. 13 × 13 km abgefragt), ECMWF über Open-Meteo (Gitter ca. 25 km), dazwischen geglättet.</li>
+          <li>Prognosekarten: INCA-Nowcast und AROME über GeoSphere Data Hub (Gitter ca. 13 × 13 km abgefragt), ICON-D2 (ca. 17 km) und ECMWF (ca. 25 km) über Open-Meteo, dazwischen geglättet. Farben wie beim Radar.</li>
+          <li>Blick in die Zukunft: ECMWF-Ensemble über die <a href="https://open-meteo.com/en/docs/ensemble-api" target="_blank" rel="noopener">Ensemble-API von Open-Meteo</a>.</li>
+          <li>Wetterbericht: nur ein Link zur Prognose der <a href="https://www.geosphere.at/de" target="_blank" rel="noopener">GeoSphere Austria</a> für dein Bundesland, der Text wird nicht übernommen.</li>
           <li>Kartenhintergrund: © OpenStreetMap-Mitwirkende.</li>
           <li>Ortssuche: <a href="https://open-meteo.com/en/docs/geocoding-api" target="_blank" rel="noopener">Open-Meteo Geocoding</a> und für Postleitzahlen <a href="https://nominatim.openstreetmap.org" target="_blank" rel="noopener">Nominatim</a>, Daten © OpenStreetMap-Mitwirkende.</li>
         </ul>
+
+        <h2 id="impressum">Impressum</h2>
+        <p>Offenlegung gemäß § 25 Mediengesetz:<br>
+        Maria Meingast, Thaur, Österreich<br>
+        Inhalt: private, nicht kommerzielle Wetter-Hilfe für die Heuernte. heuZeit verfolgt keine wirtschaftlichen Zwecke und enthält keine Werbung.<br>
+        Kontakt: über <a href="https://github.com/maria-steps/heuZeit/issues" target="_blank" rel="noopener">GitHub (Issues)</a>.</p>
+
+        <h2 id="haftung">Haftungsausschluss</h2>
+        <p>Alle Angaben in heuZeit beruhen auf automatisch abgerufenen Wettermodellen und Messdaten und werden ohne Gewähr bereitgestellt. Wetterprognosen sind immer unsicher; Modelle, Radar und Messungen können fehlerhaft, verspätet oder unvollständig sein. Die Bewertungen (Ampeln, Heuernte-Fenster, Trocknungsbilanz, Blick in die Zukunft) sind Hilfsmittel und ersetzen nicht das eigene Urteil, den offiziellen Wetterbericht und amtliche Warnungen. Entscheidungen, etwa wann gemäht oder eingefahren wird, triffst du auf eigenes Risiko. Für Schäden, die aus der Nutzung entstehen, wird keine Haftung übernommen, soweit das gesetzlich zulässig ist. Für Inhalte verlinkter oder eingebetteter fremder Seiten sind deren Betreiber verantwortlich.</p>
+
+        <h2 id="datenschutz">Datenschutzerklärung</h2>
+        <p><strong>Verantwortlich:</strong> Maria Meingast, Thaur, Österreich (Kontakt siehe Impressum).</p>
+        <p><strong>Kein eigener Server, kein Tracking:</strong> heuZeit ist eine statische Webseite. Es gibt keine Benutzerkonten, keine Analyse- oder Werbedienste und keine Cookies. Die Betreiberin selbst erhält keine Daten von dir.</p>
+        <p><strong>Speicherung in deinem Browser:</strong> Der zuletzt gewählte Ort und deine Einstellungen im Tab „Trocknung“ werden im lokalen Speicher deines Browsers abgelegt (localStorage), abgerufene Wetterdaten kurz im Sitzungsspeicher (sessionStorage). Das ist für die Funktion nötig, verlässt dein Gerät nicht und lässt sich jederzeit über die Browser-Einstellungen löschen.</p>
+        <p><strong>Standort:</strong> Nur wenn du „Mein Standort“ nutzt und es im Browser erlaubst, wird dein Standort ermittelt. Die Koordinaten werden an die unten genannten Wetter- und Kartendienste geschickt, um die Prognose dafür abzurufen.</p>
+        <p><strong>Dienste, die dein Browser direkt aufruft:</strong> Damit heuZeit funktioniert, lädt dein Browser Daten direkt von folgenden Anbietern. Dabei erhalten diese technisch bedingt deine IP-Adresse, Browserangaben und die abgefragten Orte bzw. Kartenausschnitte. Rechtsgrundlage ist das berechtigte Interesse an einer funktionsfähigen Seite (Art. 6 Abs. 1 lit. f DSGVO); bei Anbietern außerhalb der EU kann dabei eine Übermittlung in Drittländer (z. B. USA) stattfinden.</p>
+        <ul>
+          <li>GitHub Pages (GitHub Inc., USA): Bereitstellung der Webseite</li>
+          <li>unpkg (Cloudflare, USA): Kartenbibliothek Leaflet</li>
+          <li>Open-Meteo (Schweiz): Wettermodelle, Ortssuche</li>
+          <li>GeoSphere Austria (Österreich): AROME, C-LAEF, INCA, Stationsmesswerte</li>
+          <li>OpenStreetMap Foundation (Großbritannien): Kartenhintergrund und Ortssuche (Nominatim)</li>
+          <li>RainViewer (USA): Radarbilder</li>
+          <li>EUMETSAT (Deutschland): Satellitenbilder</li>
+          <li>Blitzortung.org (Deutschland): eingebettete Blitzkarte</li>
+        </ul>
+        <p>Es gelten die Datenschutzhinweise der jeweiligen Anbieter. Klickst du auf den Link zum GeoSphere-Wetterbericht, verlässt du heuZeit.</p>
+        <p><strong>Deine Rechte:</strong> Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit und Widerspruch. Da die Betreiberin keine personenbezogenen Daten von dir speichert, wende dich für Daten bei den genannten Diensten bitte direkt an diese. Beschwerden kannst du bei der österreichischen Datenschutzbehörde (<a href="https://www.dsb.gv.at" target="_blank" rel="noopener">dsb.gv.at</a>) einbringen.</p>
       </div>
     </section>
   </main>
 
-  <footer class="fuss">heuZeit · Daten: GeoSphere Austria, Open-Meteo.com, © OpenStreetMap-Mitwirkende</footer>
+  <footer class="fuss">heuZeit · Daten: GeoSphere Austria, Open-Meteo.com, © OpenStreetMap-Mitwirkende · <a href="#impressum" data-info="impressum">Impressum</a> · <a href="#datenschutz" data-info="datenschutz">Datenschutz</a> · <a href="#haftung" data-info="haftung">Haftungsausschluss</a></footer>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="js/config.js"></script>
   <script src="js/zeit.js"></script>
   <script src="js/api.js"></script>
   <script src="js/heufenster.js"></script>
+  <script src="js/trocknung.js"></script>
+  <script src="js/ausblick.js"></script>
   <script src="js/meteogramm.js"></script>
   <script src="js/karten.js"></script>
   <script src="js/stationen.js"></script>

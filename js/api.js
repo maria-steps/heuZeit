@@ -77,17 +77,20 @@ HZ.api = (() => {
   }
 
   // ---------- Open-Meteo ----------
-  const OM_VARS = 'temperature_2m,relative_humidity_2m,precipitation,rain,showers,cloud_cover_low,cloud_cover_mid,cloud_cover_high,sunshine_duration,is_day';
+  const OM_VARS = 'temperature_2m,relative_humidity_2m,precipitation,rain,showers,cloud_cover_low,cloud_cover_mid,cloud_cover_high,sunshine_duration,is_day'
+    + ',et0_fao_evapotranspiration,cape,wind_gusts_10m';
   async function holeOpenMeteo(lat, lon, testDatum) {
     let u;
     if (testDatum) {
       // Testmodus: archivierte Vorhersagen (Historical Forecast API), inkl. AROME
+      // einen Tag früher beginnen, damit der Vorregen bekannt ist
+      const von = new Date(Date.parse(testDatum) - 86400e3).toISOString().slice(0, 10);
       const bis = new Date(Date.parse(testDatum) + C.prognoseTage * 86400e3).toISOString().slice(0, 10);
       u = `${C.api.openMeteoArchiv}?latitude=${lat}&longitude=${lon}&hourly=${OM_VARS}`
-        + `&models=icon_d2,ecmwf_ifs,geosphere_arome_austria&start_date=${testDatum}&end_date=${bis}&timezone=GMT&timeformat=unixtime`;
+        + `&models=icon_d2,ecmwf_ifs,geosphere_arome_austria&start_date=${von}&end_date=${bis}&timezone=GMT&timeformat=unixtime`;
     } else {
       u = `${C.api.openMeteo}?latitude=${lat}&longitude=${lon}&hourly=${OM_VARS}`
-        + `&models=icon_d2,ecmwf_ifs&forecast_days=${C.prognoseTage + 1}&timezone=GMT&timeformat=unixtime`;
+        + `&models=icon_d2,ecmwf_ifs&past_days=1&forecast_days=${C.prognoseTage + 1}&timezone=GMT&timeformat=unixtime`;
     }
     const d = await holeJson(u);
     if (d.error) throw new Error(d.reason);
@@ -106,10 +109,116 @@ HZ.api = (() => {
     return out;
   }
 
+  // ---------- Umkreis (30 km): Niederschlag an 21 Punkten, Maximum je Stunde ----------
+  function umkreisPunkte(lat, lon) {
+    const pts = [[lat, lon]];
+    for (const [km, n] of C.risiko.umkreisRinge) {
+      for (let k = 0; k < n; k++) {
+        const a = (2 * Math.PI * k) / n;
+        pts.push([lat + (km / 111.2) * Math.cos(a), lon + (km / (111.2 * Math.cos((lat * Math.PI) / 180))) * Math.sin(a)]);
+      }
+    }
+    return pts;
+  }
+  // Niederschlag an allen Punkten (je Modell) + 700-hPa-Wind am Ort.
+  // Ergebnis: max je Stunde (30 km) und Regenwahrscheinlichkeit stromaufwärts (Kegel um die Herkunftsrichtung)
+  async function holeUmkreis(lat, lon, testDatum) {
+    const pts = umkreisPunkte(lat, lon);
+    const la = pts.map((p) => p[0].toFixed(3)).join(','), lo = pts.map((p) => p[1].toFixed(3)).join(',');
+    const vars = 'precipitation';
+    const u = testDatum
+      ? `${C.api.openMeteoArchiv}?latitude=${la}&longitude=${lo}&hourly=${vars}&models=icon_d2,ecmwf_ifs,geosphere_arome_austria`
+        + `&start_date=${testDatum}&end_date=${new Date(Date.parse(testDatum) + C.prognoseTage * 86400e3).toISOString().slice(0, 10)}&timezone=GMT&timeformat=unixtime`
+      : `${C.api.openMeteo}?latitude=${la}&longitude=${lo}&hourly=${vars}&models=icon_d2,ecmwf_ifs`
+        + `&forecast_days=${C.prognoseTage + 1}&timezone=GMT&timeformat=unixtime`;
+    const max = new Map();
+    const reihen = []; // { punkt, werte: Map(t -> mm) } je Punkt und Modell
+    const wind = new Map(); // t -> [u, v, n] (Vektorsumme über die Modelle, Herkunftsrichtung)
+    const merke = (t, v) => { if (v != null && v > (max.get(t) ?? -1)) max.set(t, v); };
+    // 700-hPa-Wind am Ort: ICON-D2 und ECMWF IFS 0,25° (ecmwf_ifs liefert keine Druckflächen)
+    const wu = u.replace(/latitude=[^&]*&longitude=[^&]*/, `latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}`)
+      .replace(/hourly=[^&]*/, 'hourly=wind_speed_700hPa,wind_direction_700hPa').replace(/models=[^&]*/, 'models=icon_d2,ecmwf_ifs025');
+    const [om, arome, wj] = await Promise.allSettled([
+      holeJson(u),
+      testDatum ? Promise.reject(new Error('Testmodus'))
+        : holeJson(`${C.api.geosphere}/${C.api.aromeDataset}?${pts.map((p) => `lat_lon=${p[0].toFixed(4)},${p[1].toFixed(4)}`).join('&')}&parameters=tp&output_format=geojson`),
+      holeJson(wu),
+    ]);
+    if (om.status === 'fulfilled') {
+      [].concat(om.value).forEach((ort, punkt) => {
+        const h = ort.hourly || {};
+        const zeit = (i) => h.time[i] * 1000;
+        for (const [k, reihe] of Object.entries(h)) {
+          if (k.startsWith('precipitation')) {
+            const m = new Map();
+            reihe.forEach((v, i) => { merke(zeit(i), v); if (v != null) m.set(zeit(i), v); });
+            if (m.size) reihen.push({ punkt, werte: m });
+          }
+        }
+      });
+    }
+    if (wj.status === 'fulfilled') {
+      const h = wj.value.hourly || {};
+      for (const [k, reihe] of Object.entries(h)) {
+        if (!k.startsWith('wind_direction_700hPa')) continue;
+        const sp = h[k.replace('direction', 'speed')];
+        if (!sp) continue;
+        reihe.forEach((d, i) => {
+          if (d == null || sp[i] == null) return;
+          const t = h.time[i] * 1000, a = (d * Math.PI) / 180, w = wind.get(t) || [0, 0, 0];
+          wind.set(t, [w[0] + sp[i] * Math.sin(a), w[1] + sp[i] * Math.cos(a), w[2] + 1]);
+        });
+      }
+    }
+    if (arome.status === 'fulfilled') {
+      const zeiten = arome.value.timestamps.map((s) => Date.parse(s));
+      arome.value.features.forEach((f, punkt) => {
+        const m = new Map();
+        stundenwerte(f.properties.parameters.tp.data).forEach((v, i) => { merke(zeiten[i], v); if (v != null) m.set(zeiten[i], v); });
+        if (m.size) reihen.push({ punkt, werte: m });
+      });
+    }
+    if (!max.size) throw new Error('keine Daten');
+
+    // Richtung (von Norden im Uhrzeigersinn) jedes Punkts vom Ort aus; Punkt 0 ist der Ort selbst
+    const richtung = [null];
+    for (const [, n] of C.risiko.umkreisRinge) for (let k = 0; k < n; k++) richtung.push((360 * k) / n);
+    const abstand = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+    const stromauf = new Map();
+    for (const [t, [su, sv, n]] of wind) {
+      const spd = Math.hypot(su, sv) / n;
+      const dir = ((Math.atan2(su, sv) * 180) / Math.PI + 360) % 360;
+      const ganz = spd < C.risiko.windSchwach;
+      const imKegel = (p) => p > 0 && (ganz || abstand(richtung[p], dir) <= C.risiko.kegelGrad);
+      let ja = 0, alle = 0;
+      for (const r of reihen) {
+        if (!imKegel(r.punkt)) continue;
+        const v = r.werte.get(t);
+        if (v == null) continue;
+        alle++;
+        if (v >= C.risiko.rrStufen[0]) ja++;
+      }
+      if (alle) stromauf.set(t, { p: ja / alle, ja, alle, dir: Math.round(dir), spd: Math.round(spd), ganz });
+    }
+    return { max, stromauf, punkte: pts.length };
+  }
+
+  // INCA-Analyse (Radar + Stationen): stündlicher Niederschlag der 24 h vor Prognosebeginn
+  async function holeIncaVorregen(lat, lon, start) {
+    const iso = (t) => new Date(t).toISOString().slice(0, 16);
+    const u = `${C.api.geosphereAnalyse}/${C.api.incaDataset}?lat_lon=${lat.toFixed(4)},${lon.toFixed(4)}`
+      + `&parameters=RR&start=${iso(start - 25 * STUNDE)}&end=${iso(start)}&output_format=geojson`;
+    const d = await holeJson(u);
+    const werte = d.features[0].properties.parameters.RR.data;
+    const m = new Map();
+    d.timestamps.forEach((s, i) => { if (werte[i] != null) m.set(Date.parse(s), werte[i]); });
+    return m;
+  }
+
   // ---------- alles zusammen ----------
   // testDatum (JJJJ-MM-TT): statt aktueller Prognose archivierte Vorhersagen ab diesem Tag
   async function holePrognose(lat, lon, testDatum = null) {
-    const key = `hz:${lat.toFixed(3)},${lon.toFixed(3)},${testDatum || 'live'}`;
+    const key = `hz5:${lat.toFixed(3)},${lon.toFixed(3)},${testDatum || 'live'}`;
     try {
       const c = JSON.parse(sessionStorage.getItem(key) || 'null');
       if (c && Date.now() - c.geholt < C.cacheMinuten * 60e3) return c;
@@ -117,16 +226,18 @@ HZ.api = (() => {
 
     const leer = Promise.reject(new Error('im Testmodus nicht verfügbar'));
     leer.catch(() => {});
-    const [om, arome, claef] = await Promise.allSettled([
+    const start = testDatum ? Date.parse(testDatum) : vollStunde(Date.now());
+    const [om, arome, claef, inca, umkreis] = await Promise.allSettled([
       holeOpenMeteo(lat, lon, testDatum),
-      testDatum ? leer : holeGeosphere(C.api.aromeDataset, ['2t', '2r', 'tp', 'sf', 'sund', 'tcc'], lat, lon),
-      testDatum ? leer : holeGeosphere(C.api.claefDataset, ['2t_p10', '2t_p50', '2t_p90', 'tp_p10', 'tp_p50', 'tp_p90', 'sf_p50', 'sund_p50'], lat, lon),
+      testDatum ? leer : holeGeosphere(C.api.aromeDataset, ['2t', '2r', 'tp', 'sf', 'sund', 'tcc', 'cape', '10fg'], lat, lon),
+      testDatum ? leer : holeGeosphere(C.api.claefDataset, ['2t_p10', '2t_p50', '2t_p90', 'tp_p10', 'tp_p50', 'tp_p90', 'sf_p50', 'sund_p50', 'cape_p50', 'cape_p90', '10fg_p90'], lat, lon),
+      holeIncaVorregen(lat, lon, start),
+      holeUmkreis(lat, lon, testDatum),
     ]);
     if (om.status !== 'fulfilled') throw new Error('Open-Meteo nicht erreichbar: ' + om.reason.message);
 
     const h = om.value.hourly;
     const omZeiten = h.time.map((s) => s * 1000);
-    const start = testDatum ? omZeiten[0] : vollStunde(Date.now());
     const ende = start + C.prognoseTage * 24 * STUNDE;
     const zeiten = omZeiten.filter((t) => t >= start && t < ende);
     const om_ = (name) => aufRaster(zeiten, omZeiten, h[name] || []);
@@ -139,13 +250,32 @@ HZ.api = (() => {
         schnee: rr.map((v, i) => (v == null ? null : Math.max(0, v - (regen[i] || 0) - (sch[i] || 0)))),
         sonne: om_(`sunshine_duration_${m}`),
         tief: om_(`cloud_cover_low_${m}`), mittel: om_(`cloud_cover_mid_${m}`), hoch: om_(`cloud_cover_high_${m}`),
+        et0: om_(`et0_fao_evapotranspiration_${m}`), cape: om_(`cape_${m}`),
+        boeen: om_(`wind_gusts_10m_${m}`), // km/h
       };
     };
+
+    // Vorregen: Niederschlagssumme der 24 Stunden vor Prognosebeginn.
+    // Zuerst INCA-Analyse (Radar + Stationen); fehlende Stunden aus ICON-D2, sonst ECMWF.
+    const incaWerte = inca.status === 'fulfilled' ? inca.value : new Map();
+    const omIdx = new Map(omZeiten.map((t, i) => [t, i]));
+    let vorregen24 = 0, ausInca = 0, ausModell = 0;
+    for (let t = start - 24 * STUNDE; t < start; t += STUNDE) {
+      if (incaWerte.has(t)) { vorregen24 += incaWerte.get(t); ausInca++; continue; }
+      const i = omIdx.get(t);
+      const v = i == null ? null : (h.precipitation_icon_d2 || [])[i] ?? (h.precipitation_ecmwf_ifs || [])[i];
+      if (v != null) { vorregen24 += v; ausModell++; }
+    }
+    if (!ausInca && !ausModell) vorregen24 = null;
+    const vorregenQuelle = ausInca === 24 ? 'INCA-Analyse'
+      : ausInca ? `INCA-Analyse, ${ausModell} h aus ICON-D2/ECMWF` : 'ICON-D2/ECMWF, INCA nicht verfügbar';
 
     const daten = {
       geholt: Date.now(),
       testDatum,
       zeiten,
+      vorregen24,
+      vorregenQuelle,
       istTag: om_('is_day_ecmwf_ifs').map((v, i) => v ?? om_('is_day_icon_d2')[i]),
       icon: omModell('icon_d2'),
       ecmwf: omModell('ecmwf_ifs'),
@@ -165,15 +295,22 @@ HZ.api = (() => {
         rr: aufRaster(zeiten, a.zeiten, stundenwerte(a.tp)),
         schnee: aufRaster(zeiten, a.zeiten, stundenwerte(a.sf)),
         sonne: r('sund'), wolken: r('tcc'),
+        cape: r('cape'),
+        boeen: r('10fg').map((v) => (v == null ? null : v * 3.6)), // m/s -> km/h
       };
     } else daten.fehler.push('AROME (GeoSphere) nicht verfügbar: ' + arome.reason.message);
 
     if (claef.status === 'fulfilled') {
       const c = claef.value;
       daten.claef = { referenz: c.referenz };
-      for (const k of ['2t_p10', '2t_p50', '2t_p90', 'sund_p50']) daten.claef[k] = aufRaster(zeiten, c.zeiten, c[k]);
+      for (const k of ['2t_p10', '2t_p50', '2t_p90', 'sund_p50', 'cape_p50', 'cape_p90', '10fg_p90']) daten.claef[k] = aufRaster(zeiten, c.zeiten, c[k]);
       for (const k of ['tp_p10', 'tp_p50', 'tp_p90', 'sf_p50']) daten.claef[k] = aufRaster(zeiten, c.zeiten, stundenwerte(c[k]));
     } else if (!testDatum) daten.fehler.push('C-LAEF (GeoSphere) nicht verfügbar: ' + claef.reason.message);
+
+    if (umkreis.status === 'fulfilled') {
+      daten.umkreis = zeiten.map((t) => umkreis.value.max.get(t) ?? null);
+      daten.stromauf = zeiten.map((t) => umkreis.value.stromauf.get(t) ?? null);
+    } else daten.fehler.push('Niederschlag im Umkreis nicht verfügbar: ' + umkreis.reason.message);
 
     try { sessionStorage.setItem(key, JSON.stringify(daten)); } catch (e) { /* voll */ }
     return daten;

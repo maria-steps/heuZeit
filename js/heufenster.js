@@ -7,6 +7,14 @@ HZ.heu = (() => {
   const max = (a) => (a.length ? Math.max(...a) : null);
   const da = (...v) => v.filter((x) => x != null && !Number.isNaN(x));
 
+  // Taupunkt aus Temperatur und relativer Feuchte (Magnus-Formel)
+  function taupunkt(t, rf) {
+    if (t == null || rf == null || rf <= 0) return null;
+    const a = 17.62, b = 243.12;
+    const g = Math.log(Math.min(rf, 100) / 100) + (a * t) / (b + t);
+    return (b * g) / (a - g);
+  }
+
   // Hauptmodell je Stunde: AROME, danach ICON-D2 oder ECMWF als Ersatz
   function aufbereiten(d) {
     const n = d.zeiten.length;
@@ -14,7 +22,8 @@ HZ.heu = (() => {
     const g = (m, k, i) => (m && m[k] ? m[k][i] : null);
     const r = {
       quelle: [], t: [], rr: [], schnee: [], rf: [], tMin: [], tMax: [], rrMin: [], rrMax: [],
-      sonne: [], hoch: [], mittel: [], tief: [], trocken: [],
+      sonne: [], hoch: [], mittel: [], tief: [], trocken: [], rrRegen: [],
+      et0: [], td: [], cape: [], boeen: [], rrAndereMax: [],
     };
     for (let i = 0; i < n; i++) {
       const quelle = g(A, 't', i) != null ? 'arome' : g(I, 't', i) != null ? 'icon' : 'ecmwf';
@@ -25,11 +34,9 @@ HZ.heu = (() => {
       r.schnee.push(g(H, 'schnee', i));
       r.rf.push(g(H, 'rf', i) ?? g(E, 'rf', i) ?? g(I, 'rf', i));
 
-      // Temperatur-Spannbreite aus den übrigen Modellen
+      // Temperatur-Spannbreite aus allen Modellen (inkl. Hauptmodell) und C-LAEF 10/90 %
       const tAndere = da(
-        quelle !== 'arome' ? g(A, 't', i) : null,
-        quelle !== 'icon' ? g(I, 't', i) : null,
-        quelle !== 'ecmwf' ? g(E, 't', i) : null,
+        g(A, 't', i), g(I, 't', i), g(E, 't', i),
         g(L, '2t_p10', i), g(L, '2t_p90', i),
       );
       r.tMin.push(min(tAndere)); r.tMax.push(max(tAndere));
@@ -45,16 +52,25 @@ HZ.heu = (() => {
       // Wolkenschichten: ICON-D2, sonst ECMWF
       for (const k of ['hoch', 'mittel', 'tief']) r[k].push(g(I, k, i) ?? g(E, k, i));
 
-      // trocken?
-      const haupt = r.rr[i];
+      // trocken? Regen zählt, wenn AROME oder ICON-D2 ihn rechnen (Schauer liegen in beiden oft daneben);
+      // ohne beide das Ersatz-Hauptmodell (ECMWF)
+      const fein = da(g(A, 'rr', i), g(I, 'rr', i));
+      const haupt = fein.length ? Math.max(...fein) : r.rr[i];
+      r.rrRegen.push(haupt);
       const andere = da(
-        quelle !== 'arome' ? g(A, 'rr', i) : null,
-        quelle !== 'icon' ? g(I, 'rr', i) : null,
         quelle !== 'ecmwf' ? g(E, 'rr', i) : null,
         g(L, 'tp_p50', i),
       );
       r.trocken.push(haupt == null ? null
         : haupt < C.trockenHauptmodell && andere.every((x) => x <= C.trockenAndere));
+
+      // für die Heutrocknung: Verdunstung, Taupunkt, Gewitter, Böen, Regenrisiko
+      r.et0.push(g(I, 'et0', i) ?? g(E, 'et0', i));
+      r.td.push(taupunkt(r.t[i], r.rf[i]));
+      r.cape.push(g(H, 'cape', i) ?? g(I, 'cape', i) ?? g(E, 'cape', i));
+      r.boeen.push(g(H, 'boeen', i) ?? g(I, 'boeen', i) ?? g(E, 'boeen', i));
+      const risiko = da(...andere, g(L, 'tp_p90', i));
+      r.rrAndereMax.push(risiko.length ? Math.max(...risiko) : null);
     }
     return r;
   }
@@ -72,6 +88,34 @@ HZ.heu = (() => {
     return fenster;
   }
 
+  // Heutage: Mähen am Tag 1 zur Stunde `maeh`, Einfahren fertig am Tag n um `ende` Uhr; dazwischen durchgehend trocken.
+  // Das Ende wird über den Kalendertag gesucht, damit Sommer-/Winterzeit-Tage (23/25 h) richtig zählen.
+  function sucheHeutage(zeiten, trocken, n, maeh, ende) {
+    const fenster = [];
+    for (let i = 0; i < zeiten.length; i++) {
+      if (teile(zeiten[i]).stunde !== maeh) continue;
+      let tage = 1, j = i + 1, frei = trocken[i] === true;
+      for (; j < zeiten.length && frei; j++) {
+        if (teile(zeiten[j]).tag !== teile(zeiten[j - 1]).tag) tage++;
+        if (tage === n && teile(zeiten[j]).stunde === ende) break;
+        if (trocken[j] !== true) frei = false;
+      }
+      if (j >= zeiten.length) break; // Prognose zu kurz
+      if (frei) fenster.push({ von: zeiten[i], bis: zeiten[j], i0: i, i1: j });
+    }
+    return fenster;
+  }
+
+  // Schraffur: jedes Fenster auf die ganze umgebende Trockenphase erweitern (auch vor dem Mähen / nach dem Einfahren)
+  function trockenphasen(fenster, trocken) {
+    return fenster.map((f) => {
+      let a = f.i0, b = f.i1;
+      while (a > 0 && trocken[a - 1] === true) a--;
+      while (b < trocken.length && trocken[b] === true) b++;
+      return { ...f, i0: a, i1: b };
+    });
+  }
+
   // überlappende Fenster zu Bereichen zusammenfassen (für die Schraffur)
   function vereinige(fenster) {
     const out = [];
@@ -83,5 +127,5 @@ HZ.heu = (() => {
     return out;
   }
 
-  return { aufbereiten, sucheFenster, vereinige };
+  return { aufbereiten, sucheFenster, sucheHeutage, trockenphasen, vereinige };
 })();
