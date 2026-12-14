@@ -10,7 +10,8 @@ HZ.meteogramm = (() => {
     wolken: 206, wolkenH: 60,
     rr: 270, rrH: 100,
     risiko: 376, risikoZeile: 20,
-    achse: 540, gesamt: 558,
+    risikoAbstand: 8, // Lücke vor den Umkreis-Zeilen (30 km, Zugbahn)
+    achse: 548, gesamt: 566,
   };
   const FARBE = {
     nacht: '#e8ecf3', tag: '#fff9db', sonne: '#ffd43b',
@@ -81,15 +82,16 @@ HZ.meteogramm = (() => {
           return Math.max(stufeRR(p50), stufeRR(p90) - 1, p90 >= RK.rrStufen[0] ? 1 : 0);
         }),
       },
-      { name: '30 km', s: d.zeiten.map((_, i) => stufeRR(d.umkreis ? d.umkreis[i] : null)) },
+      { name: 'Gewitter', s: d.zeiten.map((_, i) => stufeKonv(c, i, RK.gewitter)) },
+      { name: 'Hagel', s: d.zeiten.map((_, i) => stufeKonv(c, i, RK.hagel)) },
+      // Umkreis-Zeilen zuletzt und leicht abgesetzt: alles darüber ist Punktprognose
+      { umkreis: true, name: '30 km', s: d.zeiten.map((_, i) => stufeRR(d.umkreis ? d.umkreis[i] : null)) },
       {
-        name: 'Zugbahn', s: d.zeiten.map((_, i) => {
+        umkreis: true, name: 'Zugbahn', s: d.zeiten.map((_, i) => {
           const z = d.stromauf && d.stromauf[i];
           return z ? RK.wahrscheinlichkeitStufen.filter((g) => z.p >= g).length : null;
         }),
       },
-      { name: 'Gewitter', s: d.zeiten.map((_, i) => stufeKonv(c, i, RK.gewitter)) },
-      { name: 'Hagel', s: d.zeiten.map((_, i) => stufeKonv(c, i, RK.hagel)) },
     ];
   }
 
@@ -210,21 +212,29 @@ HZ.meteogramm = (() => {
     // --- Risikozeilen (Regen je Modell, Umkreis, Gewitter/Hagel aus C-LAEF)
     const zeilen = risikoZeilen(daten);
     const ZH = Y.risikoZeile;
+    const kU = zeilen.findIndex((z) => z.umkreis);
+    const zeileY = (k) => Y.risiko + k * ZH + (kU >= 0 && k >= kU ? Y.risikoAbstand : 0);
+    const risikoEnde = zeileY(zeilen.length - 1) + ZH;
     zeilen.forEach((z, k) => {
-      const y0 = Y.risiko + k * ZH;
+      const y0 = zeileY(k);
       for (let i = 0; i < n; i++) {
         const st = z.s[i];
         if (st == null) el('rect', { x: spalte(i), y: y0, width: PX + 0.3, height: ZH, fill: '#f1f3f5' }, svg);
         else el('rect', { x: spalte(i), y: y0 + 1, width: PX + 0.3, height: ZH - 2, fill: st > 0 ? RK.farben[st - 1] : RK.gruen }, svg);
       }
-      if (k > 0) el('line', { x1: L, x2: B - R, y1: y0, y2: y0, stroke: FARBE.gitter, 'stroke-width': 0.7 }, svg);
+      if (k > 0 && k !== kU) el('line', { x1: L, x2: B - R, y1: y0, y2: y0, stroke: FARBE.gitter, 'stroke-width': 0.7 }, svg);
       text(svg, L - 4, y0 + ZH / 2 + 3, z.name, { 'text-anchor': 'end', 'font-size': 8.5 });
       if (z.s.every((v) => v == null)) text(svg, L + 6, y0 + ZH / 2 + 3, 'keine Daten', { 'font-size': 9, fill: '#868e96' });
     });
     text(svg, B - R + 4, Y.risiko + 12, 'Risiko', { 'font-size': 9 });
+    if (kU >= 0) text(svg, B - R + 4, zeileY(kU) + 12, 'Umkreis', { 'font-size': 9 });
     for (let i = 0; i < n; i++) {
       const h = teile(daten.zeiten[i]).stunde;
-      if (h % 6 === 0 && h !== 0) el('line', { x1: spalte(i), x2: spalte(i), y1: Y.risiko, y2: Y.risiko + zeilen.length * ZH, stroke: FARBE.gitter, 'stroke-dasharray': '2,3' }, svg);
+      if (h % 6 === 0 && h !== 0) {
+        for (const [y1, y2] of kU >= 0 ? [[Y.risiko, zeileY(kU - 1) + ZH], [zeileY(kU), risikoEnde]] : [[Y.risiko, risikoEnde]]) {
+          el('line', { x1: spalte(i), x2: spalte(i), y1, y2, stroke: FARBE.gitter, 'stroke-dasharray': '2,3' }, svg);
+        }
+      }
     }
 
     // --- relative Luftfeuchte (rechte Achse, 0–100 %)
@@ -244,12 +254,12 @@ HZ.meteogramm = (() => {
     }
 
     // Panelrahmen
-    for (const [y0, h] of [[Y.wolken, Y.wolkenH], [Y.temp, Y.tempH], [Y.rr, Y.rrH], [Y.risiko, zeilen.length * ZH]]) {
+    for (const [y0, h] of [[Y.wolken, Y.wolkenH], [Y.temp, Y.tempH], [Y.rr, Y.rrH], ...(kU >= 0 ? [[Y.risiko, kU * ZH], [zeileY(kU), risikoEnde - zeileY(kU)]] : [[Y.risiko, risikoEnde - Y.risiko]])]) {
       el('rect', { x: L, y: y0, width: n * PX, height: h, fill: 'none', stroke: '#adb5bd' }, svg);
     }
 
     // --- Tooltip
-    const cursor = el('line', { y1: Y.temp, y2: Y.risiko + zeilen.length * ZH, stroke: '#212529', 'stroke-width': 1, visibility: 'hidden' }, svg);
+    const cursor = el('line', { y1: Y.temp, y2: risikoEnde, stroke: '#212529', 'stroke-width': 1, visibility: 'hidden' }, svg);
     const fang = el('rect', { x: L, y: 0, width: n * PX, height: Y.gesamt, fill: 'transparent' }, svg);
     const f1 = (v, e = '') => (v == null ? '–' : `${(+v).toFixed(1).replace('.', ',')}${e}`);
     const STUFE = ['–', 'gering', 'mittel', 'hoch'];
