@@ -77,7 +77,7 @@ HZ.ausblick = (() => {
         el.title = `${t.laeufe} Ensemble-Läufe · Regenmenge Median ${f1(t.mm)} mm`;
         el.innerHTML = `<div class="at-datum">${wt} ${String(tg).padStart(2, '0')}.${String(m).padStart(2, '0')}.</div>`
           + `<div class="at-ampel"><span class="ampel ${a}"></span></div>`
-          + `<div class="at-regen">☂ ${t.regen} %</div>`
+          + `<div class="at-regen"><span class="at-schirm">☂\uFE0E</span> ${t.regen} %</div>`
           + `<div class="at-temp"><span class="at-max">max.</span> ${f0(t.tmax)} °C</div>`;
         ziel.appendChild(el);
       }
