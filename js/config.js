@@ -76,6 +76,9 @@ HZ.config = {
     iconD2: { latMin: 43.18, latMax: 58.08, lonMin: -3.94, lonMax: 20.34 },
   },
 
+  // Voreingestelltes Datum im Testmodus
+  testDatumStandard: '2026-05-20',
+
   api: {
     openMeteo: 'https://api.open-meteo.com/v1/forecast',
     openMeteoArchiv: 'https://historical-forecast-api.open-meteo.com/v1/forecast',

@@ -55,11 +55,11 @@
     $('#ort').value = t.name;
     try { localStorage.setItem('hz:ort', JSON.stringify(t)); } catch (e) { /* egal */ }
   }
-  // Modus Echtzeit / Testmodus: Datum nur im Testmodus (Vorschlag: 15. Juli des Vorjahres)
+  // Modus Echtzeit / Testmodus: Datum nur im Testmodus (voreingestellt: HZ.config.testDatumStandard)
   const testModus = () => document.querySelector('input[name=modus]:checked').value === 'test';
   document.querySelectorAll('input[name=modus]').forEach((x) => x.addEventListener('change', () => {
     $('#feld-testdatum').hidden = !testModus();
-    if (testModus() && !$('#testdatum').value) $('#testdatum').value = `${new Date().getFullYear() - 1}-07-15`;
+    if (testModus() && !$('#testdatum').value) $('#testdatum').value = HZ.config.testDatumStandard;
     if (gewaehlt) los();
   }));
   $('#testdatum').max = new Date(Date.now() - 6 * 86400e3).toISOString().slice(0, 10);

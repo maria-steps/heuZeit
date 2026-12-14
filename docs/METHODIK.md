@@ -18,7 +18,7 @@ Alle Zeiten werden intern in UTC abgefragt und in österreichischer Zeit (`Europ
 | **ECMWF IFS HRES** (9 km, 10 Tage) | Open-Meteo `models=ecmwf_ifs` | wie ICON-D2 | wie ICON-D2 |
 | **INCA-Analyse** (GeoSphere, 1 km) | GeoSphere Data Hub `inca-v1-1h-1km` | `RR` Niederschlag | gemessener Niederschlag (Radar + Stationen) der 24 h vor Prognosebeginn → „Vorregen“ |
 
-Umschalter **Modus**: Echtzeit (aktuelle Prognose) oder **Testmodus** (archivierte Vorhersage ab einem gewählten Tag, Vorschlag 15. Juli des Vorjahres). Im **Testmodus** kommen ICON-D2, ECMWF und AROME aus der Historical-Forecast-API von Open-Meteo (`geosphere_arome_austria`); C-LAEF gibt es dort nicht.
+Umschalter **Modus**: Echtzeit (aktuelle Prognose) oder **Testmodus** (archivierte Vorhersage ab einem gewählten Tag, voreingestellt 20. Mai 2026, `testDatumStandard` in `js/config.js`). Im **Testmodus** kommen ICON-D2, ECMWF und AROME aus der Historical-Forecast-API von Open-Meteo (`geosphere_arome_austria`); C-LAEF gibt es dort nicht.
 
 ### 1.2 Umkreis und Zugbahn (Risikozeilen „bis 30 km“ und „Zugbahn“)
 
