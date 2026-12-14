@@ -61,7 +61,7 @@ Pro Stunde wird ein **Hauptmodell** gewählt: AROME, wenn es für diese Stunde D
 
 Jede Zeile hat je Stunde eine Stufe: 0 = grün (kaum Risiko), 1 = gelb, 2 = orange, 3 = rot, grau = keine Daten.
 
-Reihenfolge in drei Blöcken, jeder mit Überschrift (`RISIKO_TITEL` in `meteogramm.js`, Platz `risikoTitel`): **Regen am Ort** (ICON-D2, AROME, ECMWF, C-LAEF) · **Regen im Umkreis** (bis 30 km, Zugbahn) · **Gewitter und Hagel am Ort (C-LAEF)** (Gewitter, Hagel).
+Reihenfolge in drei Blöcken, jeder mit Überschrift (`RISIKO_TITEL` in `meteogramm.js`, Platz `risikoTitel`): **Regenrisiko am Ort** (ICON-D2, AROME, ECMWF, C-LAEF) · **Regenrisiko im Umkreis** (bis 30 km, Zugbahn) · **Gewitter- und Hagelrisiko am Ort (C-LAEF)** (Gewitter, Hagel).
 
 | Zeile | Berechnung |
 |---|---|
@@ -70,7 +70,7 @@ Reihenfolge in drei Blöcken, jeder mit Überschrift (`RISIKO_TITEL` in `meteogr
 | **Gewitter** (C-LAEF) | gelb: CAPE p90 ≥ 300 J/kg und Niederschlag p90 ≥ 0,2 mm/h · orange: CAPE p90 ≥ 1000 und p90 ≥ 0,5 · rot: CAPE p50 ≥ 1000 und p90 ≥ 1 |
 | **Hagel** (C-LAEF, grobe Abschätzung) | gelb: CAPE p90 ≥ 1000 und Niederschlag p90 ≥ 2 mm/h · orange: CAPE p90 ≥ 1500 und p90 ≥ 3 · rot: CAPE p50 ≥ 1500 und p90 ≥ 5 |
 | **bis 30 km** (Block „Regen im Umkreis“) | höchster Niederschlag an den 21 Umkreispunkten (alle drei Modelle), gleiche Stufen wie oben. Zeigt Schauer und Gewitter in der Nähe |
-| **Zugbahn** | Nur Umkreispunkte im Kegel **±60°** um die Richtung, **aus der** der 700-hPa-Wind kommt (Vektormittel aus ICON-D2 und ECMWF). Anteil p = (Punkte × Modelle mit ≥ 0,1 mm/h) / (alle Punkte × Modelle im Kegel). Gelb ab 10 %, orange ab 30 %, rot ab 60 %. Bei Höhenwind unter 10 km/h zählt der ganze Umkreis |
+| **Zugbahn** | Regen im Gebiet, aus dem der Höhenwind weht (ob er den Ort erreicht, ist offen). Nur Umkreispunkte im Kegel **±60°** um die Richtung, **aus der** der 700-hPa-Wind kommt (Vektormittel aus ICON-D2 und ECMWF). Anteil p = (Punkte × Modelle mit ≥ 0,1 mm/h) / (alle Punkte × Modelle im Kegel). Gelb ab 10 %, orange ab 30 %, rot ab 60 %. Bei Höhenwind unter 10 km/h zählt der ganze Umkreis |
 
 C-LAEF liefert keine eigene Hagelgröße; Gewitter und Hagel sind daher Signale aus Labilität (CAPE) plus kräftigem Schauer.
 
