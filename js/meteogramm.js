@@ -270,8 +270,7 @@ HZ.meteogramm = (() => {
     const risikoText = (i) => {
       const z = Object.fromEntries(zeilen.map((x) => [x.name, x.s[i]]));
       const st = (v) => (v == null ? 'k. A.' : STUFE[v]);
-      return (c && c.tp_p90 && c.tp_p90[i] != null ? `C-LAEF Regen: ${f1(c.tp_p50[i])} (p50) bis ${f1(c.tp_p90[i])} mm (p90)<br>` : '')
-        + `Umkreis (30 km): ${daten.umkreis && daten.umkreis[i] != null ? 'bis ' + f1(daten.umkreis[i], ' mm') : 'k. A.'}<br>`
+      return `Umkreis (30 km): ${daten.umkreis && daten.umkreis[i] != null ? 'bis ' + f1(daten.umkreis[i], ' mm') : 'k. A.'}<br>`
         + (daten.stromauf && daten.stromauf[i] ? (() => {
           const w = daten.stromauf[i];
           return `Zugbahn: ${Math.round(w.p * 100)} % Regen <span class="klein">(`
